@@ -1,0 +1,77 @@
+flows:
+- id: main
+  working-directory: ${FlowbookDir}
+  name: Python checks
+  description: Run lint independently before the test suite.
+  tasks:
+  - id: label-lint
+    type: comment
+    name: Run Python lint checks
+    properties:
+      comment: Run Python lint checks
+  - id: call-lint
+    type: run-flow
+    properties:
+      flow: lint
+      stop-on-failure: false
+      fail-run-on-failure: true
+  - id: spacer-before-tests
+    type: comment
+    properties:
+      comment: ''
+  - id: label-tests
+    type: comment
+    name: Run Python tests
+    properties:
+      comment: Run Python tests
+  - id: call-tests
+    type: run-flow
+    properties:
+      flow: tests
+- id: lint
+  working-directory: ${FlowbookDir}
+  name: Lint
+  description: Run Ruff on sample and test sources.
+  tasks:
+  - id: label-lint
+    type: comment
+    name: Run Python lint checks
+    properties:
+      comment: Run Python lint checks
+  - id: lint
+    type: run-command
+    properties:
+      command: ruff check sample tests
+      stop-on-failure: false
+      fail-run-on-failure: true
+- id: tests
+  working-directory: ${FlowbookDir}
+  name: Tests
+  description: Run pytest and write JUnit under .shunter.
+  tasks:
+  - id: label-report-directory
+    type: comment
+    name: Create the local JUnit directory
+    properties:
+      comment: Create the local JUnit directory
+  - id: report-directory
+    type: create-directory
+    properties:
+      directory: .shunter/junit
+  - id: spacer-before-tests
+    type: comment
+    properties:
+      comment: ''
+  - id: label-tests
+    type: comment
+    name: Run Python tests
+    properties:
+      comment: Run Python tests
+      description: The JUnit flag is the allowed reporting addition to the upstream test command.
+  - id: tests
+    type: run-command
+    properties:
+      command: python -m pytest --junitxml=.shunter/junit/tests.xml
+      artifacts:
+      - type: junit
+        path: .shunter/junit/tests.xml

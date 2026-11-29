@@ -1,0 +1,10 @@
+flows:
+  - id: smoke
+    name: Verify the published runner
+    tasks:
+      - id: python
+        type: run-python
+        name: Start the bundled Python runtime
+        properties:
+          run-inline-python-script: true
+          inline-python-script: "import ssl; print('Published Shunter runner and bundled Python are working')"

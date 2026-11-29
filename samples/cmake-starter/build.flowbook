@@ -1,0 +1,33 @@
+variables:
+  - group: Build
+    values:
+      - name: Configuration
+        value: Debug
+        sensitive: false
+flows:
+  - id: build
+    name: Build and test
+    tasks:
+      - id: configure
+        name: Configure CMake
+        type: run-command
+        properties:
+          command: cmake -S . -B build
+          working-directory: ${FlowbookDir}
+          captured-output-variable: ConfigureOutput
+      - id: compile
+        name: Build the C++ target
+        type: run-command
+        properties:
+          command: cmake --build build --config ${Configuration}
+          working-directory: ${FlowbookDir}
+          environment:
+            - name: CMAKE_BUILD_PARALLEL_LEVEL
+              value: "2"
+          stop-on-failure: true
+      - id: test
+        name: Run CTest
+        type: run-command
+        properties:
+          command: ctest --test-dir build -C ${Configuration} --output-on-failure
+          working-directory: ${FlowbookDir}

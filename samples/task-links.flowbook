@@ -1,0 +1,27 @@
+variables: {}
+flows:
+  - id: "task-links"
+    name: "Task links"
+    description: "Run this Flow and open its HTML log to try the links on three failing tasks."
+    tasks:
+      - id: "check-input"
+        type: fail
+        name: "Check build inputs"
+        properties:
+          message: "Simulated missing build input."
+          stop-on-failure: false
+      - id: "checks"
+        type: group
+        name: "Verification"
+        children:
+          - id: "check-tests"
+            type: fail
+            name: "Run integration checks"
+            properties:
+              message: "Simulated integration check failure."
+              stop-on-failure: false
+      - id: "publish-build"
+        type: fail
+        name: "Publish build"
+        properties:
+          message: "Simulated publish failure."

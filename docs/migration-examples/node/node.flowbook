@@ -1,0 +1,108 @@
+flows:
+- id: main
+  working-directory: ${FlowbookDir}
+  name: Node checks
+  description: Run syntax checks independently before the test suite.
+  tasks:
+  - id: label-lint
+    type: comment
+    name: Check sample JavaScript syntax
+    properties:
+      comment: Check sample JavaScript syntax
+  - id: call-lint
+    type: run-flow
+    properties:
+      flow: lint
+      stop-on-failure: false
+      fail-run-on-failure: true
+  - id: spacer-before-test-syntax
+    type: comment
+    properties:
+      comment: ''
+  - id: label-test-syntax
+    type: comment
+    name: Check test JavaScript syntax
+    properties:
+      comment: Check test JavaScript syntax
+  - id: call-test-syntax
+    type: run-flow
+    properties:
+      flow: test-syntax
+      stop-on-failure: false
+      fail-run-on-failure: true
+  - id: spacer-before-tests
+    type: comment
+    properties:
+      comment: ''
+  - id: label-tests
+    type: comment
+    name: Run Node tests
+    properties:
+      comment: Run Node tests
+  - id: call-tests
+    type: run-flow
+    properties:
+      flow: tests
+- id: lint
+  working-directory: ${FlowbookDir}
+  name: Lint
+  description: Check the sample source file syntax.
+  tasks:
+  - id: label-check
+    type: comment
+    name: Check sample JavaScript syntax
+    properties:
+      comment: Check sample JavaScript syntax
+  - id: check
+    type: run-command
+    properties:
+      command: node --check sample/slug.js
+      stop-on-failure: false
+      fail-run-on-failure: true
+- id: test-syntax
+  working-directory: ${FlowbookDir}
+  name: Test syntax
+  description: Check the test file syntax.
+  tasks:
+  - id: label-check
+    type: comment
+    name: Check test JavaScript syntax
+    properties:
+      comment: Check test JavaScript syntax
+  - id: check
+    type: run-command
+    properties:
+      command: node --check test/slug.test.js
+      stop-on-failure: false
+      fail-run-on-failure: true
+- id: tests
+  working-directory: ${FlowbookDir}
+  name: Tests
+  description: Run the test suite and write its JUnit report under .shunter.
+  tasks:
+  - id: label-report-directory
+    type: comment
+    name: Create the local JUnit directory
+    properties:
+      comment: Create the local JUnit directory
+  - id: report-directory
+    type: create-directory
+    properties:
+      directory: .shunter/junit
+  - id: spacer-before-tests
+    type: comment
+    properties:
+      comment: ''
+  - id: label-tests
+    type: comment
+    name: Run Node tests
+    properties:
+      comment: Run Node tests
+      description: The JUnit flag is the allowed reporting addition to the upstream test command.
+  - id: tests
+    type: run-command
+    properties:
+      command: node --test --test-reporter=junit --test-reporter-destination=.shunter/junit/tests.xml
+      artifacts:
+      - type: junit
+        path: .shunter/junit/tests.xml

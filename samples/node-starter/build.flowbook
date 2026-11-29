@@ -1,0 +1,33 @@
+variables:
+  - group: Project
+    values:
+      - name: NodeEnvironment
+        value: test
+        sensitive: false
+flows:
+  - id: build
+    name: Install, test, and package
+    tasks:
+      - id: install
+        name: Install project dependencies
+        type: run-command
+        properties:
+          command: npm install --ignore-scripts --no-audit --no-fund
+          working-directory: ${FlowbookDir}
+          environment:
+            - name: NODE_ENV
+              value: ${NodeEnvironment}
+          captured-output-variable: InstallOutput
+      - id: test
+        name: Run Node tests
+        type: run-command
+        properties:
+          command: npm test
+          working-directory: ${FlowbookDir}
+          stop-on-failure: true
+      - id: package
+        name: Create the package archive
+        type: run-command
+        properties:
+          command: npm pack
+          working-directory: ${FlowbookDir}
