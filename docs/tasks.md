@@ -51,6 +51,7 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `validate-data` | Validates JSON or YAML against the supported local-reference JSON Schema subset. | `data-file`, `data-format`, `schema-file`, `output-variable` |
 | `compare-data` | Compares JSON or YAML values structurally. | `left-file`, `left-format`, `right-file`, `right-format` |
 | `temporary-directory` | Runs child tasks in a scoped temporary directory and removes it afterwards. | `output-variable` |
+| `sleep` | Waits natively for a configured duration in milliseconds without launching a child process. | `duration-milliseconds` |
 
 ### Multiline commands and variable escapes
 

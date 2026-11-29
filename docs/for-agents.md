@@ -688,6 +688,19 @@ flows:
       output-variable: example
 ```
 
+### `sleep`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: sleep
+    properties:
+      duration-milliseconds: 1000
+```
+
 ## Flowbook style for CI migrations
 
 Set flow-level `working-directory: ${FlowbookDir}` on every Flow. A task-level working directory overrides that default and should appear only when the step really runs elsewhere, such as inside a build directory; relative task-level values resolve under the Flow default.

@@ -330,7 +330,8 @@
             "extract-text",
             "validate-data",
             "compare-data",
-            "temporary-directory"
+            "temporary-directory",
+            "sleep"
           ],
           "markdownEnumDescriptions": [
             "Add a note to the workflow; this task does not execute work.",
@@ -379,7 +380,8 @@
             "Extract a regular-expression capture from UTF-8 text.",
             "Validate JSON or YAML data against the supported local-reference Draft 7 JSON Schema subset.",
             "Compare JSON or YAML values structurally without modifying either input.",
-            "Run child tasks with a scoped temporary directory and clean it up afterwards."
+            "Run child tasks with a scoped temporary directory and clean it up afterwards.",
+            "Wait for a configured duration in milliseconds without launching an external process."
           ]
         },
         "properties": {
@@ -7437,6 +7439,106 @@
                     "type": "string",
                     "description": "Scoped variable containing the temporary directory path",
                     "markdownDescription": "Scoped variable containing the temporary directory path"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sleep"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "timeout-seconds": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      }
+                    ]
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "stop-on-failure": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "fail-run-on-failure": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "artifacts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "duration-milliseconds": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "minimum": 1,
+                    "description": "How long to wait in milliseconds.",
+                    "markdownDescription": "How long to wait in milliseconds."
                   }
                 },
                 "required": [],
