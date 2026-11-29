@@ -6,7 +6,7 @@ variables:
     values:
       - name: "BuildVariant"
         value: "cy2026-debug-shared"
-        immutable: false
+        mutable: true
       - name: "ContainerMount"
         value: "type=bind,source=${RepoRoot},target=/workspace"
       - name: "ContainerJobs"
@@ -15,7 +15,7 @@ variables:
         value: "all"
       - name: "VfxYear"
         value: ""
-        immutable: false
+        mutable: true
 flows:
   - id: "main"
     working-directory: ${FlowbookDir}

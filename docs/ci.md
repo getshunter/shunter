@@ -28,7 +28,7 @@ jobs:
       - name: Run Flowbook
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.3.0.1191' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.3.0.1198' }}
           file: build.flowbook
           flow: Build
 ```
@@ -69,7 +69,7 @@ The templates do not make Shunter a replacement for the CI provider. Review gene
 
 ## AppVeyor wrapper template
 
-Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner 0.3.0.1191, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
+Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner 0.3.0.1198, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
 
 ```yaml
 version: 1.0.{build}
@@ -78,7 +78,7 @@ build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
       New-Item -ItemType Directory -Force .shunter | Out-Null
-      $version = '0.3.0.1191'
+      $version = '0.3.0.1198'
       $asset = "shunt-$version-windows-x64.zip"
       $url = "https://github.com/getshunter/shunter/releases/download/v$version/$asset"
       Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ".shunter/$asset"
@@ -104,6 +104,6 @@ AppVeyor validation is documented as a wrapper template; `shunt ci-setup` does n
 
 ## From flowbook to your first CI report
 
-Choose the closest [migration gallery example](migration-examples/README.md), then copy its structure and style. Commit the Flowbook and its wrapper alongside the original CI configuration; keep the original in place while you compare results. Pin the runner to `0.3.0.1191` (or another published exact release), push a branch, and open the report at the provider location listed below. A migration is not finished until the wrapper exists alongside the original CI.
+Choose the closest [migration gallery example](migration-examples/README.md), then copy its structure and style. Commit the Flowbook and its wrapper alongside the original CI configuration; keep the original in place while you compare results. Pin the runner to `0.3.0.1198` (or another published exact release), push a branch, and open the report at the provider location listed below. A migration is not finished until the wrapper exists alongside the original CI.
 
 Generated wrapper files for each supported provider are available in [ci-examples](ci-examples/README.md).

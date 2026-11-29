@@ -10,7 +10,7 @@ variables:
         value: "${FlowbookDir}/../build/samples/debugger"
       - name: "Greeting"
         value: "hello"
-        immutable: false
+        mutable: true
 flows:
   - id: "step"
     name: "Step through"

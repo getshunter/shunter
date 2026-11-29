@@ -17,13 +17,13 @@ variables:
     value: ${RepoRoot}/.scons_cache
   - name: D3D12Enabled
     value: 'no'
-    immutable: false
+    mutable: true
   - name: AngleEnabled
     value: 'no'
-    immutable: false
+    mutable: true
   - name: AccessKitEnabled
     value: 'no'
-    immutable: false
+    mutable: true
   - name: VsWhereExe
     value: ${ProgramFilesX86}/Microsoft Visual Studio/Installer/vswhere.exe
   - name: ProgramFilesX86

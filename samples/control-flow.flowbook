@@ -5,7 +5,7 @@ variables:
     values:
       - name: "Mode"
         value: "unset"
-        immutable: false
+        mutable: true
 flows:
   - id: "success"
     name: "Control flow"

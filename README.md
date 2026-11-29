@@ -4,7 +4,7 @@ Shunter is an editor and debugger for CI workflows. Write a Flowbook, then autho
 
 The desktop preview is proprietary. It is free for personal, open-source and evaluation use; commercial desktop use is through pilots. The runner and Action are free for everyone.
 
-> **Downloads:** [Shunter 0.3.0.1191](https://github.com/getshunter/shunter/releases/tag/v0.3.0.1191)
+> **Downloads:** [Shunter 0.3.0.1198](https://github.com/getshunter/shunter/releases/tag/v0.3.0.1198)
 
 **Planned for paid customers:** private hosting for interactive Shunter logs,
 with a direct link from each supported CI platform's job page. Teams will be
@@ -34,12 +34,12 @@ The Linux desktop AppImage's practical glibc floor follows its Ubuntu 24.04 buil
 
 ## Preview downloads
 
-Download **Shunter 0.3.0.1191** from the [release page](https://github.com/getshunter/shunter/releases/tag/v0.3.0.1191).
+Download **Shunter 0.3.0.1198** from the [release page](https://github.com/getshunter/shunter/releases/tag/v0.3.0.1198).
 
-- [ShunterSetup-0.3.0.1191.exe](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/ShunterSetup-0.3.0.1191.exe) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/ShunterSetup-0.3.0.1191.exe.sha256)
-- [shunt-0.3.0.1191-windows-x64.zip](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/shunt-0.3.0.1191-windows-x64.zip) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/shunt-0.3.0.1191-windows-x64.zip.sha256)
-- [Shunter-0.3.0.1191-x86_64.AppImage](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/Shunter-0.3.0.1191-x86_64.AppImage) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/Shunter-0.3.0.1191-x86_64.AppImage.sha256)
-- [shunt-0.3.0.1191-linux-x64.tar.gz](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/shunt-0.3.0.1191-linux-x64.tar.gz) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1191/shunt-0.3.0.1191-linux-x64.tar.gz.sha256)
+- [ShunterSetup-0.3.0.1198.exe](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/ShunterSetup-0.3.0.1198.exe) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/ShunterSetup-0.3.0.1198.exe.sha256)
+- [shunt-0.3.0.1198-windows-x64.zip](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/shunt-0.3.0.1198-windows-x64.zip) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/shunt-0.3.0.1198-windows-x64.zip.sha256)
+- [Shunter-0.3.0.1198-x86_64.AppImage](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/Shunter-0.3.0.1198-x86_64.AppImage) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/Shunter-0.3.0.1198-x86_64.AppImage.sha256)
+- [shunt-0.3.0.1198-linux-x64.tar.gz](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/shunt-0.3.0.1198-linux-x64.tar.gz) · [SHA-256](https://github.com/getshunter/shunter/releases/download/v0.3.0.1198/shunt-0.3.0.1198-linux-x64.tar.gz.sha256)
 
 Every downloadable package has a `.sha256` sidecar containing one LF-terminated line in `<hexadecimal SHA-256><two spaces><filename>` format. Verify checksums against the sidecar downloaded from the same trusted release page; a checksum does not prove publisher identity. The first preview is unsigned.
 
@@ -48,28 +48,28 @@ Every downloadable package has a `.sha256` sidecar containing one LF-terminated 
 Windows PowerShell:
 
 ```powershell
-(Get-FileHash .\shunt-0.3.0.1191-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
-Get-Content .\shunt-0.3.0.1191-windows-x64.zip.sha256
-(Get-FileHash .\ShunterSetup-0.3.0.1191.exe -Algorithm SHA256).Hash.ToLower()
-Get-Content .\ShunterSetup-0.3.0.1191.exe.sha256
+(Get-FileHash .\shunt-0.3.0.1198-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\shunt-0.3.0.1198-windows-x64.zip.sha256
+(Get-FileHash .\ShunterSetup-0.3.0.1198.exe -Algorithm SHA256).Hash.ToLower()
+Get-Content .\ShunterSetup-0.3.0.1198.exe.sha256
 ```
 
 Compare the printed hash with the first field in the sidecar. Linux, from the directory containing both files:
 
 ```sh
-sha256sum -c shunt-0.3.0.1191-linux-x64.tar.gz.sha256
-sha256sum -c Shunter-0.3.0.1191-x86_64.AppImage.sha256
+sha256sum -c shunt-0.3.0.1198-linux-x64.tar.gz.sha256
+sha256sum -c Shunter-0.3.0.1198-x86_64.AppImage.sha256
 ```
 
 ### Install the desktop preview
 
-On Windows, run `ShunterSetup-0.3.0.1191.exe`. The preview is unsigned, so Windows SmartScreen may warn that the publisher is unknown. If you choose to proceed, use **More info** then **Run anyway**. Your organization may block unsigned software.
+On Windows, run `ShunterSetup-0.3.0.1198.exe`. The preview is unsigned, so Windows SmartScreen may warn that the publisher is unknown. If you choose to proceed, use **More info** then **Run anyway**. Your organization may block unsigned software.
 
 On Linux, download the AppImage, then:
 
 ```sh
-chmod +x Shunter-0.3.0.1191-x86_64.AppImage
-./Shunter-0.3.0.1191-x86_64.AppImage
+chmod +x Shunter-0.3.0.1198-x86_64.AppImage
+./Shunter-0.3.0.1198-x86_64.AppImage
 ```
 
 AppImages do not register file types automatically; desktop integration tools can register `.flowbook` files when you integrate the AppImage. For manual registration, run `xdg-mime default io.github.getshunter.Shunter.desktop application/x-shunter-flowbook` and `update-mime-database ~/.local/share/mime`.
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: getshunter/shunter-action@v1
         with:
-          version: '0.3.0.1191' # current published runner; see docs/runner-version.txt
+          version: '0.3.0.1198' # current published runner; see docs/runner-version.txt
           file: path/to/build.flowbook
           flow: Build
           report: .shunter/report.html

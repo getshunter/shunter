@@ -1,6 +1,6 @@
 # Ready-to-copy CI wrappers
 
-Each file below is actual output from `shunt ci-setup <provider> tinyxml2.flowbook --flow test --runner-version 0.3.0.1191 --ci-os linux` in this repository. Replace the Flowbook path and provider project settings as needed, then review the generated file before use.
+Each file below is actual output from `shunt ci-setup <provider> tinyxml2.flowbook --flow test --runner-version 0.3.0.1198 --ci-os linux` in this repository. Replace the Flowbook path and provider project settings as needed, then review the generated file before use.
 
 | Provider | File | Where the HTML report appears | Configuration needed | Validation status |
 | --- | --- | --- | --- | --- |
@@ -10,4 +10,4 @@ Each file below is actual output from `shunt ci-setup <provider> tinyxml2.flowbo
 | Jenkins | [`Jenkinsfile`](Jenkinsfile) | Archived `.shunter/Shunter-run-log.html`; `Open Shunter log` HTML Publisher page | The generated Jenkinsfile calls HTML Publisher, so install/configure that plugin. Configure Jenkins CSP using your administrator's approved policy; never weaken CSP. | Template generated locally; plugin-specific live behavior unverified |
 | Bamboo Specs | [`bamboo.yml`](bamboo.yml) | Build result's `Shunter Report` artifact | Replace `PROJECT` and `FLOW`, enable Bamboo Specs, and retain the artifact | Local generation only; live Bamboo validation pending |
 
-Copy the selected file into the provider's expected location and keep it beside the original CI configuration during comparison. The generated wrappers pin runner `0.3.0.1191`.
+Copy the selected file into the provider's expected location and keep it beside the original CI configuration during comparison. The generated wrappers pin runner `0.3.0.1198`.

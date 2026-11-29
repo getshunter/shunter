@@ -27,6 +27,9 @@
                   "value": {
                     "type": "string"
                   },
+                  "mutable": {
+                    "type": "boolean"
+                  },
                   "immutable": {
                     "type": "boolean"
                   },
@@ -63,7 +66,32 @@
                       {
                         "type": "array",
                         "items": {
-                          "type": "object"
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "mutable": {
+                              "type": "boolean"
+                            },
+                            "immutable": {
+                              "type": "boolean"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "sensitive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "value"
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     ]
@@ -79,7 +107,32 @@
                       {
                         "type": "array",
                         "items": {
-                          "type": "object"
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "mutable": {
+                              "type": "boolean"
+                            },
+                            "immutable": {
+                              "type": "boolean"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "sensitive": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "value"
+                          ],
+                          "additionalProperties": false
                         }
                       }
                     ]
