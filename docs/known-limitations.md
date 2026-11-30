@@ -1,12 +1,20 @@
 # Known limitations
 
+## Platforms and packaging
+
 - **Platform support:** The desktop preview and standalone runner are provided for Windows x64 and Linux x64. There is no macOS build. Release validation targets Windows Server 2022 and Ubuntu 22.04/24.04.
-- **Linux desktop requirements:** The AppImage is built on Ubuntu 24.04. Its exact minimum glibc version has not been measured. The standalone Linux runner is built on Ubuntu 22.04 and requires a glibc-based x64 system; Alpine/musl and ARM packages are not provided.
+- **Linux desktop requirements:** The AppImage is built on Ubuntu 24.04; its exact minimum glibc version has not been measured. The standalone Linux runner is built on Ubuntu 22.04 and requires a glibc-based x64 system; Alpine/musl and ARM packages are not provided.
+- **Unsigned preview:** Windows SmartScreen may warn, and managed devices may block installation. Use **More info** → **Run anyway** only if you trust the release. Every downloadable package has a SHA-256 sidecar, but checksums do not authenticate the publisher.
+- **No license file:** The first desktop preview has no license file or license reminder. Personal, open-source, and evaluation use are free; commercial desktop use is through pilots.
+
+## Execution and debugging
+
 - **Preview format:** The Flowbook format may change between preview releases. Check the release notes before upgrading a project that depends on a preview version.
 - **Workflow permissions:** Shunter does not sandbox commands or scripts. A Flowbook runs with the current user's or CI agent's normal file, process, and network permissions.
-- **Unsigned preview:** Windows SmartScreen may warn, and managed devices may block installation. Use the warning's **More info** then **Run anyway** only if you trust the release. Every downloadable package has a SHA-256 sidecar, but checksums do not authenticate the publisher.
-- **No licence file:** the first desktop preview has no licence file or licence reminder. Personal, open-source and evaluation use are free; commercial desktop use is through pilots.
-- **No CI attach or relay:** runner pause flags work headlessly in CI, but the job only prints a pause notice and waits until timeout or cancellation. Workaround: use CI logs and artifacts; desktop attach is planned for later.
-- **Parallel limits:** `MaxParallel` accepts 0 through 64; zero uses available CPU count. Children must be leaf tasks marked safe for Parallel: no Python, structural/control-flow children, nested Parallel, output variables or artifact declarations. Parallel breakpoints are ignored; pause at the Parallel header or run a child directly to debug it. Keep children independent and use ordinary sequential tasks for unsupported operations.
-- **Provider validation:** the public GitHub Action is validated end to end. GitLab and Azure provider templates are experimental and live validation is pending. Jenkins is experimental; some live scenarios are validated, while full C++ coverage and installation-specific plugin behavior are untested. Bamboo has local generation and runner smoke checks only; live validation is untested. Validate generated wrappers in a disposable project before relying on them.
-- **Jenkins HTML viewing:** depends on the HTML Publisher plugin and compatible Content Security Policy settings. Use the downloaded HTML report if Jenkins blocks inline report resources.
+- **No CI attach or relay:** Runner pause flags work headlessly in CI, but the job only prints a pause notice and waits until timeout or cancellation. Workaround: use CI logs and artifacts; desktop attach is planned for later.
+- **Parallel limits:** `max-parallel` accepts `0` through `64` (`0` uses the available CPU count). Children must be leaf tasks marked safe for `parallel`: no Python, structural/control-flow children, nested `parallel`, output variables, or artifact declarations. Breakpoints inside `parallel` are ignored; pause at the `parallel` header or run a child directly to debug it.
+
+## CI providers
+
+- **Provider validation:** The public GitHub Action is validated end to end. GitLab and Azure provider templates are experimental and live validation is pending. Jenkins is experimental (some live scenarios are validated, while full C++ coverage and plugin-specific behavior are untested). Bamboo has local generation and runner smoke checks only. Validate generated wrappers in a disposable project before relying on them.
+- **Jenkins HTML viewing:** Depends on the HTML Publisher plugin and compatible Content Security Policy settings. Use the downloaded HTML report if Jenkins blocks inline report resources.

@@ -18,7 +18,7 @@ The GitHub Action downloads an exact-version runner ZIP or tarball and its check
 
 ## Sensitive data
 
-Flowbook variables and environment entries use the `sensitive` key. Name-based masking is implemented by `isSensitiveVariableName` and matches case-insensitive names containing `token`, `secret`, `password`, `passwd`, `apikey`, `api_key`, or `credential`. Explicitly sensitive values and recognised names are masked in console output, recorded logs, HTML, JSON and Markdown reports, CI annotations, debugger snapshots, and environment values shown by the app. Known secret values are also redacted from captured text. This cannot catch transformed, split, unknown or deliberately re-encoded secrets; commands can disclose their own inputs.
+Flowbook variables and environment entries use the `sensitive` key. Automatic name-based masking also matches case-insensitive names containing `token`, `secret`, `password`, `passwd`, `apikey`, `api_key`, or `credential`. Explicitly sensitive values and recognised names are masked in console output, recorded logs, HTML, JSON and Markdown reports, CI annotations, debugger snapshots, and environment values shown by the app. Known secret values are also redacted from captured text. This cannot catch transformed, split, unknown or deliberately re-encoded secrets; commands can disclose their own inputs.
 
 ## Reports and sharing
 
@@ -26,7 +26,7 @@ An HTML report can be shared as a portable file. It may contain task names, outp
 
 ## Installation privilege
 
-The Windows installer installs under `{autopf}\Shunter`, creates shortcuts and registers the `.flowbook` association under `HKCR`. Inno Setup's default privilege mode applies (normally requests elevation when installing in Program Files); the script does not declare a per-user install mode. The Linux AppImage runs as the invoking user. Neither package is signed in the first preview.
+The Windows installer installs under `Program Files\Shunter`, creates shortcuts, and registers the `.flowbook` file association system-wide (requiring elevation when installing into Program Files; no per-user install mode is provided yet). The Linux AppImage runs as the invoking user. Neither package is signed in the first preview.
 
 ## Bundled components and network
 

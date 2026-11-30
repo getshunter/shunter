@@ -47,7 +47,7 @@ environment:
     value: local
 ```
 
-The runner passes this environment entry to processes started by that Flow or task. An empty value removes an inherited environment variable. The same map can be scoped to an individual task.
+The runner passes this environment entry to processes started by that Flow or task. An empty value removes an inherited environment variable. Both key-value maps (`KEY: value`) and `- name / value` lists are accepted at Flow and task level.
 
 ## Run it
 
@@ -77,8 +77,7 @@ The [CMake starter sample](../samples/cmake-starter/build.flowbook) is a small c
           command: cmake --build build --config ${Configuration}
           working-directory: ${FlowbookDir}
           environment:
-            - name: CMAKE_BUILD_PARALLEL_LEVEL
-              value: "2"
+            CMAKE_BUILD_PARALLEL_LEVEL: "2"
           stop-on-failure: true
       - id: test
         type: run-command

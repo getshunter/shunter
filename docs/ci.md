@@ -1,10 +1,8 @@
 # Running in CI
 
-Use the same Flowbook locally and in your CI job. The runner writes HTML, JSON, Markdown, and JUnit reports beside the Flowbook by default. For local migration runs, prefer `--html-log .shunter/report.html` and direct test-runner JUnit output under `.shunter/`; ensure those directories exist, then remove generated outputs before committing the Flowbook and wrapper. In the GitHub Action, the HTML report is uploaded as a single unarchived artifact and linked from the Markdown job summary.
+Use the same Flowbook locally and in your CI job. The runner writes HTML, JSON, Markdown, and JUnit reports for every run; in GitHub Actions, the Shunter Action uploads the HTML report as an unarchived artifact and links it from the job summary.
 
-If you already have a pipeline, follow the [CI migration guide](migrate-ci.md) for worked GitHub Actions, Jenkins, and AppVeyor examples.
-
-When migrating an existing workflow, mirror its runner images, matrix, action versions, and triggers. The values in these examples are placeholders for a new setup, not pins to copy over an existing pipeline.
+If you are migrating an existing pipeline rather than starting fresh, see the [CI migration guide](migrate-ci.md) for worked GitHub Actions, Jenkins, and AppVeyor examples.
 
 ## GitHub Actions
 
@@ -20,20 +18,19 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    strategy:
-      matrix:
-        node: ['20', '22']
     steps:
       - uses: actions/checkout@v4
       - name: Run Flowbook
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.3.0.1205' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.3.0.1226' }}
           file: build.flowbook
           flow: Build
 ```
 
-Grant `contents: read` so checkout can read the repository, `actions: read` so the test reporter can download the uploaded JUnit artifact, and `checks: write` so it can publish the GitHub test check. The action configures the reporter with `fail-on-error: false`; missing reporter permissions can leave the check unpublished without turning the Shunter step into a failure. Set `SHUNT_RUNNER_VERSION` to an exact four-part runner release compatible with your Flowbook. The action release (`@v1`) and runner release are versioned separately. Every input is a string:
+Grant `contents: read` so checkout can read the repository, `actions: read` so the test reporter can download the uploaded JUnit artifact, and `checks: write` so it can publish the GitHub test check. The action configures the reporter with `fail-on-error: false`; missing reporter permissions can leave the check unpublished without turning the Shunter step into a failure.
+
+Set `SHUNT_RUNNER_VERSION` to an exact four-part runner release compatible with your Flowbook. The action release (`@v1`) and runner release are versioned separately. Every input is a string:
 
 | Input | Required | Default | Purpose |
 | --- | --- | --- | --- |
@@ -45,17 +42,15 @@ Grant `contents: read` so checkout can read the repository, `actions: read` so t
 | `report` | No | `.shunter/report.html` | HTML report destination; JSON and Markdown sidecars share its stem. |
 | `artifact-name` | No | Empty | Optional HTML artifact basename; empty generates a unique name. |
 
-The `setup-node` step selects the Node version for each matrix job, so the Flow needs no Node version variable. Pass a Flow variable only when a Flow command reads it, such as a tox environment, build configuration or CMake preset. See the [Action README](https://github.com/getshunter/shunter-action#github-actions) for outputs.
+When using a job matrix, toolchain setup steps (such as `actions/setup-node` or `actions/setup-python`) select the runtime for each job, so the Flow does not need a variable for it. Pass a Flow variable only when a Flow command reads it, such as a tox environment, build configuration, or CMake preset. See the [Action README](https://github.com/getshunter/shunter-action#github-actions) for outputs.
 
-The action installs or restores the selected runner, runs the Flowbook, uploads the HTML report with `actions/upload-artifact@v7` using `archive: false`, and writes a Markdown step summary containing the report artifact link. A failed Flow still publishes its report and leaves the job failed. Declared project artifacts are uploaded separately; when JUnit files are collected, the action can publish them as a GitHub test check.
+The action installs or restores the selected runner, runs the Flowbook, uploads the HTML report with `actions/upload-artifact@v7` using `archive: false`, and writes a Markdown step summary containing a **Shunter report** link. A failed Flow still publishes its report and leaves the job failed. Declared project artifacts are uploaded separately; when JUnit files are collected, the action can publish them as a GitHub test check.
 
-The Shunter run page shows the final result, duration, task and Flow outline, test counts when available, and failure details. Open the uploaded HTML artifact for full task output, timings, variables, and artifact references. Review reports before sharing because they may contain commands, paths, output, and artifact links.
-
-The GitHub job summary includes a **Shunter report** link to the unarchived HTML artifact.
+The Shunter run page shows the final result, duration, task and Flow outline, test counts when available, and failure details. Open the uploaded HTML artifact for full task output, timings, variables, and artifact references (see [Build reports](reports.md) for a full tour). Review reports before sharing because they may contain commands, paths, output, and artifact links.
 
 ## Other CI providers
 
-`shunt ci-setup <provider> <flowbook>` generates a provider wrapper from the current CI templates. The generated [wrapper files](ci-examples/README.md) cover GitHub Actions, GitLab CI, Azure Pipelines, Jenkins Pipeline, and Bamboo Specs. For AppVeyor, use the [documented AppVeyor wrapper](#appveyor-wrapper-template). They install a pinned runner and configure the provider's artifact or summary mechanism where available. Provider configuration, credentials, retention, and access remain controlled by that CI service.
+`shunt ci-setup <provider> <flowbook>` generates a provider wrapper from the current CI templates. The generated [wrapper files](ci-examples/README.md) cover GitHub Actions, GitLab CI, Azure Pipelines, Jenkins Pipeline, and Bamboo Specs. For AppVeyor, use the [documented AppVeyor wrapper](#appveyor-wrapper-template) below. They install a pinned runner and configure the provider's artifact or summary mechanism where available. Provider configuration, credentials, retention, and access remain controlled by that CI service.
 
 | Provider | What the generated setup does | Validation status |
 | --- | --- | --- |
@@ -67,9 +62,24 @@ The GitHub job summary includes a **Shunter report** link to the unarchived HTML
 
 The templates do not make Shunter a replacement for the CI provider. Review generated configuration before committing it, then verify it in a disposable project. See [known limitations](known-limitations.md) for additional context.
 
+## From Flowbook to your first CI report
+
+1. Choose the closest [migration gallery example](migration-examples/README.md) and copy its structure and style. When migrating an existing workflow, mirror its runner images, matrix, action versions, and triggers rather than copying placeholder values from these examples.
+2. Validate and run locally first. For local migration runs, write reports to `--html-log .shunter/report.html` and direct test-runner JUnit output under `.shunter/`, then remove generated outputs before committing.
+3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.3.0.1226` (or another published exact release) and push a branch.
+4. Open the report at your provider's report location:
+   - **GitHub Actions**: Open the workflow run summary and click the **Shunter report** link (or download the unarchived HTML artifact).
+   - **GitLab CI**: Open the job's **Artifacts** browser or exposed report link.
+   - **Azure Pipelines**: Open the pipeline run **Summary** / **Extensions** tab and published build artifacts.
+   - **Jenkins**: Open the build's **Build Artifacts** (or the HTML Publisher report link if enabled).
+   - **Bamboo**: Open the plan build's **Artifacts** tab.
+   - **AppVeyor**: Open the build's **Artifacts** tab (`Shunter reports`).
+
+A migration is not finished until the wrapper exists alongside the original CI. Generated wrapper files for each supported provider are available in [ci-examples](ci-examples/README.md).
+
 ## AppVeyor wrapper template
 
-Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner 0.3.0.1205, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
+`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.3.0.1226`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
 
 ```yaml
 version: 1.0.{build}
@@ -78,7 +88,7 @@ build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
       New-Item -ItemType Directory -Force .shunter | Out-Null
-      $version = '0.3.0.1205'
+      $version = '0.3.0.1226'
       $asset = "shunt-$version-windows-x64.zip"
       $url = "https://github.com/getshunter/shunter/releases/download/v$version/$asset"
       Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ".shunter/$asset"
@@ -100,10 +110,4 @@ artifacts:
     type: zip
 ```
 
-AppVeyor validation is documented as a wrapper template; `shunt ci-setup` does not generate an AppVeyor target. See [CI migration guidance](migrate-ci.md) for JUnit and declared artifact details.
-
-## From flowbook to your first CI report
-
-Choose the closest [migration gallery example](migration-examples/README.md), then copy its structure and style. Commit the Flowbook and its wrapper alongside the original CI configuration; keep the original in place while you compare results. Pin the runner to `0.3.0.1205` (or another published exact release), push a branch, and open the report at the provider location listed below. A migration is not finished until the wrapper exists alongside the original CI.
-
-Generated wrapper files for each supported provider are available in [ci-examples](ci-examples/README.md).
+See [CI migration guidance](migrate-ci.md) for JUnit and declared artifact details.

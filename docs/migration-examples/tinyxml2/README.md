@@ -14,6 +14,6 @@ The original workflow matrix covers Windows and Ubuntu and CMake 3.15 and 3.x. T
 
 The upstream job uses checkout, MSVC setup on Windows, Ninja, CMake setup, and a matrix over operating system and CMake version. Those setup steps stay in CI. The Flowbook maps configure, build, CTest, install, and installed-package consumer checks. JUnit is not emitted by the original commands, so the example does not publish empty results.
 
-Local status: the source demo was run in its development checkout; this gallery copy awaits the required validation. To use the generated wrapper, commit `tinyxml2.flowbook` and `shunter.yml` in the project root. The HTML report appears in the GitHub job summary link and `Shunter Report` artifact.
+Local status: the source demo was verified in its development checkout, and this gallery copy is validated with `shunt validate`. To use the generated wrapper, commit `tinyxml2.flowbook` and `shunter.yml` in the project root. The HTML report appears in the GitHub job summary link and `Shunter Report` artifact.
 
 Deliberate deviation: the generated `shunter.yml` illustrates one Linux invocation; use the original `test-shunter.yml` matrix when retaining full cross-platform coverage.

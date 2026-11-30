@@ -1,715 +1,47 @@
 # Shunter guide for AI agents
 
-Use this page as the entry point when authoring or migrating Flowbooks. The schema is authoritative; do not guess keys. Use `<path-to-shunt> schema` to print the schema from your downloaded runner, or read the published Flowbook schema linked from the documentation site. See [machine settings](machine-settings.md) for machine-specific tools. Invoke the runner using the path where you installed or downloaded it; it need not be on `PATH`.
+Use this page as the entry point when authoring or migrating Flowbooks. The schema is authoritative; do not guess keys. Use `<path-to-shunt> schema` to print the schema from your downloaded runner, or read the [published Flowbook schema](../schema/flowbook.schema.json). See [machine settings](machine-settings.md) for machine-specific tools. Invoke the runner using the path where you installed or downloaded it; it need not be on `PATH`.
 
 ## Authoring checklist
 
-- Read [Flowbook format](format.md), the [task reference](tasks.md), [known limitations](known-limitations.md), and the [CLI reference](cli.md). Pick the closest [migration gallery example](migration-examples/README.md) and copy its structure and style. Keep its wrapper beside the original CI configuration.
-- When a CI step or package script chains independent checks and tests, split lint, format and typecheck from tests into separate tasks that call the tools directly (for example `npx xo`, `npx tsc --noEmit`, `npx ava`, or `ruff check`). For tox or nox matrices, use one task per environment (`tox -e lint`, `tox -e tests`) and flag check environments; call tools directly only when CI itself does. Set `stop-on-failure: false` and `fail-run-on-failure: true` on each check task. This is allowed and does not change upstream semantics: Shunter reports every failure in one run, while a chained CI script stops at the first. Keep install, build and prerequisite steps at the default stop-on-failure behavior; explain the split in the labeling comment task's `properties.description`. When checks live in a called Flow, apply these flags to the check tasks inside that Flow. This lets the called Flow finish and its caller continue into independent downstream jobs, while the overall run still fails for the check. Do not set these flags on the `run-flow` caller unless the source CI also continues after that whole stage fails. When installation itself builds (for example through npm's `prepare` lifecycle), keep it as one install task at the default; do not add a separate build task or use `--ignore-scripts`, and note the nested build in the labeling comment task's `properties.description`.
-- A Flowbook is a YAML mapping with `flows`; each Flow has `id`, `name`, and ordered `tasks`. A task has `id`, `type`, and task-specific `properties`. Child tasks use `children` where the task schema permits it. The schema lists all legal keys and required values.
-- Put every task setting under its `properties` mapping, including common settings such as `environment`, `timeout-seconds`, `stop-on-failure`, and `artifacts`. Use `captured-output-variable` to capture process output; reserve `output-variable` for a task-specific result such as a temporary directory or parsed data value. See [Flowbook format](format.md#task-properties).
-- When a command depends on a machine-specific tool name or path (for example `python3` versus `python`, or a compiler path), define a Flow variable such as `Python: $settings{tools.python3:-python3}` with the upstream name as the default, then use `${Python}` in commands. Use `tools.<name>` keys for tool names or paths, do not change the upstream default, and put one sentence in the report explaining any local override; see [machine settings](machine-settings.md). On Windows, `python3` may be the Microsoft Store alias (exit 9009); keep the upstream default, set `tools.python3` or `tools.python` locally, and report 9009 as a platform gap.
-- Store direct test-runner JUnit output under `.shunter/` (for example `.shunter/junit/tests.xml`) and run locally with `--html-log .shunter/report.html`, as the Action does. Ensure the destination directory exists or the tool creates it. Before finishing, remove run outputs you created or list anything retained in the report; never commit run outputs and do not add project `.gitignore` entries unless asked.
-- Set flow-level `working-directory: ${FlowbookDir}` on every Flow so execution is anchored to the Flowbook location, regardless of the caller's current directory. Keep task-level working directories only for steps that really run elsewhere, such as inside a build directory.
-- Prefer Flows by build variant, CI job kind, or standalone stage; use a short main Flow to call them with `run-flow`. Keep each Flow below about 150 lines and at no more than two top-level `if` blocks; split it by variant or stage when it grows beyond that.
-- In each task list, put a blank comment spacer immediately before every label comment after the first. Do not start or end a task list with a spacer, put two spacers together, or give a spacer a `name`. For `if`/`else-if`/`else`, put one label above `if` for the full chain; keep chain members adjacent and label each branch's executable children normally.
-## Minimal example for every task type
-
-Each fenced `flowbook` block below is a standalone, minimal document checked against the canonical schema and `shunt validate`. Values such as paths and commands are placeholders; replace them with project-specific values before running.
-
-### `comment`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: comment
-```
-
-### `run-command`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: run-command
-    properties:
-      command: example
-```
-
-### `create-directory`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: create-directory
-    properties:
-      directory: example
-```
-
-### `check-file-directory`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: check-file-directory
-    properties:
-      path: example
-      kind: Any
-      expectation: Exists
-```
-
-### `delete-directory`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: delete-directory
-    properties:
-      directory: example
-```
-
-### `create-text-file`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: create-text-file
-    properties:
-      file-path: example
-```
-
-### `run-python`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: run-python
-    properties:
-      run-python-script: true
-      path-to-python-script: example
-      run-inline-python-script: true
-      inline-python-script: example
-```
-
-### `set-variable`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: set-variable
-    properties:
-      variable-name: example
-```
-
-With `source: TaskOutput`, `set-variable` reads the selected prior task's logged output (combined stdout and stderr when logging is enabled), not its `output-variable`. An empty `source-task` means the previous executed task in the same flow, call and iteration. A non-empty `regex` selects `regex-group` (default 1); if it does not match, the task fails. Use a producer's `captured-output-variable` followed by `extract-text` when you need captured process output regardless of logging, or need `extract-text` options such as `match-index`, multiline or case-insensitive matching.
-
-### `construct-path`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: construct-path
-    properties:
-      input-var: example
-      output-var: example
-```
-
-### `get-path-component`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: get-path-component
-    properties:
-      input-var: example
-      output-var: example
-      component: Drive
-```
-
-### `if`
-
-The `condition` is a Python expression. It is evaluated for truth, and Flow variables are available in the `variables` dictionary by name. For example, `variables.get("RunTests") == "true"` reads the `RunTests` Flow variable. The expression also receives `env` (the process environment mapping), `task` and `workflow` namespaces, the `flow` API object, and Python built-ins. Use quoted strings for Flow variable values.
-
-```flowbook
-variables:
-- name: RunTests
-  value: "true"
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: if
-    properties:
-      condition: 'variables.get("RunTests") == "true"'
-    children:
-    - id: enabled
-      type: run-command
-      properties:
-        command: echo tests-enabled
-```
-
-### `else`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: prior-if
-    type: if
-    properties:
-      condition: 'True'
-  - id: example
-    type: else
-```
-
-### `else-if`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: prior-if
-    type: if
-    properties:
-      condition: 'True'
-  - id: example
-    type: else-if
-    properties:
-      condition: example
-```
-
-### `copy-files`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: copy-files
-    properties:
-      from-path: example
-      to-path: example
-```
-
-### `try`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: try
-```
-
-### `catch`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: prior-try
-    type: try
-  - id: example
-    type: catch
-```
-
-### `finally`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: prior-try
-    type: try
-  - id: prior-catch
-    type: catch
-  - id: example
-    type: finally
-```
-
-### `git-command`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: git-command
-    properties:
-      operation: Clone
-      local-repo: example
-      remote-repo: example
-```
-
-### `run-powershell`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: run-powershell
-    properties:
-      run-powershell-script: true
-      path-to-powershell-script: scripts/build.ps1
-      run-inline-powershell-script: false
-```
-
-The file form sets `run-powershell-script: true` and provides `path-to-powershell-script`; it does not need `inline-powershell-script`. For inline code, use `run-powershell-script: false`, `run-inline-powershell-script: true`, and provide the script text:
-
-```yaml
-properties:
-  run-powershell-script: false
-  run-inline-powershell-script: true
-  inline-powershell-script: Write-Output 'hello'
-```
-
-### `fail`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: fail
-```
-
-### `export-log`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: export-log
-    properties:
-      export-log-format: HTML
-```
-
-### `run-flow`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: run-flow
-    properties:
-      flow: target
-- id: target
-  name: Target
-  tasks: []
-```
-
-A called Flow's task-level `fail-run-on-failure: true` with `stop-on-failure: false` records a continued check failure on the overall run while letting its stage continue; the `run-flow` task completes and its caller continues. A called task that fails with the default `stop-on-failure: true` makes `run-flow` fail; set continuation flags on that `run-flow` only if the caller should continue after that stage failure. Omitted `stop-on-failure` defaults to `true`, `fail-run-on-failure` to `false`, and `create-parent-directories` to `true`. Called Flows inherit Flow variables, but resolve their own Flow environment from the process environment; the caller task environment is not inherited. The called Flow's `working-directory` applies while it runs.
-
-### `fail-if`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: fail-if
-    properties:
-      mode: Python
-      condition: example
-```
-
-### `group`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: group
-```
-
-### `delete-files`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: delete-files
-    properties:
-      pattern: example
-```
-
-### `read-data-value`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: read-data-value
-    properties:
-      file-path: example
-      output-variable: example
-```
-
-### `write-data-value`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: write-data-value
-    properties:
-      file-path: example
-```
-
-### `create-archive`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: create-archive
-    properties:
-      source: example
-      destination: example
-```
-
-### `extract-archive`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: extract-archive
-    properties:
-      archive-path: example
-      destination: example
-```
-
-### `download-file`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: download-file
-    properties:
-      url: example
-      destination: example
-```
-
-### `publish-artifact`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: publish-artifact
-    properties:
-      name: example
-      source: example
-```
-
-### `for-each`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: for-each
-    properties:
-      items-source: Variable
-      pattern: example
-      items-variable: example
-      item-variable: example
-```
-
-### `parallel`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: parallel
-```
-
-### `calculate-file-hash`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: calculate-file-hash
-    properties:
-      file-path: example
-      output-variable: example
-```
-
-### `write-checksums`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: write-checksums
-    properties:
-      pattern: example
-      destination: example
-```
-
-### `verify-checksums`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: verify-checksums
-    properties:
-      checksum-file: example
-```
-
-### `create-directory-manifest`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: create-directory-manifest
-    properties:
-      source-directory: example
-      manifest-file: example
-```
-
-### `verify-directory-manifest`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: verify-directory-manifest
-    properties:
-      source-directory: example
-      manifest-file: example
-```
-
-### `compare-directories`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: compare-directories
-    properties:
-      left-directory: example
-      right-directory: example
-```
-
-### `read-repository-state`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: read-repository-state
-    properties:
-      repository-directory: example
-      output-variable: example
-```
-
-### `check-process-startup`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: check-process-startup
-    properties:
-      executable: example
-      observation-seconds: 1
-```
-
-### `read-file-metadata`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: read-file-metadata
-    properties:
-      file-path: example
-      output-variable: example
-```
-
-### `read-test-report`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: read-test-report
-    properties:
-      file-path: example
-      output-variable: example
-```
-
-### `extract-text`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: extract-text
-    properties:
-      pattern: example
-      output-variable: example
-```
-
-`extract-text` accepts text directly or from a file and fails if the pattern or selected capture does not match. To extract captured output from a prior command, set `captured-output-variable` on that command and pass the variable as `text` to this task.
-
-### `validate-data`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: validate-data
-    properties:
-      data-file: example
-      schema-file: example
-```
-
-### `compare-data`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: compare-data
-    properties:
-      left-file: example
-      right-file: example
-```
-
-### `temporary-directory`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: temporary-directory
-    properties:
-      output-variable: example
-```
-
-### `sleep`
-
-```flowbook
-flows:
-- id: main
-  name: Example
-  tasks:
-  - id: example
-    type: sleep
-    properties:
-      duration-milliseconds: 1000
-```
-
+### Core contract
+- Read [Flowbook format](format.md), the [task reference](tasks.md), [known limitations](known-limitations.md), and the [CLI reference](cli.md). Pick the closest [migration gallery example](migration-examples/README.md), copy its structure and style, and keep its wrapper beside the original CI configuration.
+- A Flowbook is a YAML mapping with `flows`; each Flow has `id`, `name`, and ordered `tasks`. Each task has `id`, `type`, and `properties` (plus `children` where permitted by the schema).
+- Put every task setting under its `properties` mapping, including common settings (`environment`, `timeout-seconds`, `stop-on-failure`, `artifacts`). Use `captured-output-variable` for process output capture and `output-variable` for task-specific results such as a temporary directory or parsed data value. See [Flowbook format](format.md#task-properties).
+- Set flow-level `working-directory: ${FlowbookDir}` on every Flow so execution is anchored to the Flowbook location. Keep task-level working directories only for steps that really run elsewhere.
+
+### Flow structure & checks
+- Organize Flows by build variant, CI job kind, or standalone stage, and use a short main Flow to call them with `run-flow`. Keep each Flow under ~150 lines and at most two top-level `if` blocks.
+- When a CI step or package script chains independent checks and tests, split lint, format, and typecheck into separate tasks calling the tools directly (`npx xo`, `npx tsc --noEmit`, `npx ava`, `ruff check`):
+  - Set `stop-on-failure: false` and `fail-run-on-failure: true` on each check task so Shunter reports every failure in one run while still failing the run.
+  - Keep install, build, and prerequisite steps at the default stop-on-failure behavior.
+  - For `tox` or `nox` matrices, use one task per environment (`tox -e lint`, `tox -e tests`) and flag check environments; call underlying tools directly only when CI itself does.
+  - When checks live in a called Flow, apply continuation flags to the check tasks inside that Flow — not on the calling `run-flow` unless source CI continues after that whole stage fails.
+  - When installation itself builds (such as npm's `prepare` lifecycle), keep it as one install task at the default without `--ignore-scripts`, and note the nested build in the labeling comment task's `properties.description`.
+  - Explain any split in the labeling comment task's `properties.description`.
+
+### Machine settings, outputs & comments
+- For machine-specific tool names or paths (`python3` vs. `python`, or a compiler path), define a Flow variable such as `Python: $settings{tools.python3:-python3}` with the upstream name as the default, then use `${Python}` in commands. Use `tools.<name>` keys, keep the upstream default, and note any local override in the report (see [machine settings](machine-settings.md)). On Windows, `python3` may hit the Microsoft Store alias (exit 9009); keep the upstream default, set `tools.python3` or `tools.python` locally, and report 9009 as a platform gap.
+- Write direct test-runner JUnit output under `.shunter/` (for example `.shunter/junit/tests.xml`) and run locally with `--html-log .shunter/report.html`. Ensure output directories exist, remove generated outputs before finishing (or list any retained files), never commit run outputs, and do not add `.gitignore` entries unless asked.
+- Place a blank comment spacer immediately before every label comment after the first in each task list. Never start or end a list with a spacer, double them, or give a spacer a `name`. For `if`/`else-if`/`else`, put one label above `if` for the whole chain, keep chain members adjacent, and label executable children inside each branch normally.
 ## Flowbook style for CI migrations
 
-Set flow-level `working-directory: ${FlowbookDir}` on every Flow. A task-level working directory overrides that default and should appear only when the step really runs elsewhere, such as inside a build directory; relative task-level values resolve under the Flow default.
+### File location & working directory
+- Keep one `<project>.flowbook` at the repository root by default, unless the project already has a CI folder convention; make the wrapper's `file:` path match.
+- Set flow-level `working-directory: ${FlowbookDir}` on every Flow. Use task-level working directories only when a step really runs elsewhere (relative task-level values resolve under the Flow default).
 
-Shunter assigns a generated task name when `name` is omitted. The name is based on the task type and the task's identifying properties, such as a command or path, so keep it where possible. Use exactly one nonblank `comment` task immediately above each task it labels; its `name` must exactly match `properties.comment`. Comment text says what the step does, not where it was migrated from, and does not repeat the command shown by the task. Put provenance, rationale, flags and other extra context in that comment task's `properties.description`. Put a Flow overview in the Flow's `description`, not in another comment above the first task's label. Use a blank `comment` task only as a visual spacer between logical steps or groups. In every task list, place one spacer immediately before each label comment after the first; never put one at the top or end, double them, or give one a `name`. A spacer has no `name` and `properties.comment: ''. For an `if`/`else-if`/`else` chain, one label comment with the usual spacer rule sits immediately above `if` and labels the whole chain; `else-if` and `else` follow the previous member directly and have no comment above them. Each branch child list uses the normal label rules, with no spacer before its first label. Comments are presentational: put executable behavior in task properties and preserve the upstream command semantics.
+### Generated task names & comment labels
+- Omit `name` on executable tasks so Shunter assigns its generated name from the task type and identifying properties.
+- Place exactly one nonblank `comment` task immediately above each task it labels, with `name` matching `properties.comment`.
+- Write comment text to explain what the step does — do not repeat its command or mention migration provenance. Put provenance, rationale, and added flags in that comment task's `properties.description`, and put a Flow overview in the Flow's `description`.
+- Keep comments presentational and preserve upstream command semantics.
 
-A spacer is a `comment` task with no `name` and `properties.comment: ''`. By default, keep one `<project>.flowbook` at the repository root, as the gallery examples do; follow an existing CI folder convention when the project already has one, and make the wrapper's `file:` path match the Flowbook's location.
+### Visual spacers & conditional chains
+- A visual spacer is a `comment` task with no `name` and `properties.comment: ''`.
+- In every task list, place one spacer immediately before each label comment after the first. Never put a spacer at the top or end of a list, double them, or give a spacer a `name`.
+- For an `if`/`else-if`/`else` chain, place one label comment (following the spacer rule) immediately above `if` for the whole chain; keep `else-if` and `else` adjacent to the previous member with no comments above them. Apply normal label and spacer rules inside each branch's `children` list.
 
-This short example keeps generated names for both commands, gives the configure step a flow-level overview in its description, labels each task with one immediately preceding comment, places a spacer before the second label, and puts extra context in that comment task's `description`. In a conditional chain, put the label above `if` only; child tasks have their own labels:
+This example shows a conditional dispatch chain with labels above `if` and inside each branch:
 
 ```yaml
 flows:
@@ -813,27 +145,37 @@ flows:
 | Triggers | CI wrapper | Flowbooks do not schedule runs. |
 | Reusable workflows | `run-flow` for shared Flowbook logic | Provider reusable workflow inputs/permissions remain in CI. |
 
-Map CI jobs to Flows by build variant, job kind, or standalone stage. Put shared setup in a Flow that others call; keep a short main Flow that calls stages in order with `run-flow`. For matrices, cells can call a variant Flow directly with `--flow`, or pass `Job`/`Os` to one dispatch chain whose branches contain only `run-flow` tasks and their label comments. Do not put inline work under a dispatching `if`; keep small option changes inside a variant Flow. Keep wrapper matrices, avoid task duplication per matrix cell, and leave non-portable OS setup and services in the wrapper as documented gaps. Prefer one wrapper workflow. Give every additional Flow or wrapper a one-line report justification such as a distinct trigger or publish/deploy side effect. Keep each Flow below about 150 lines and at no more than two top-level `if` blocks; split by variant or stage. When migrating, mirror the source workflow runners, matrix, action versions, and triggers; sample values are placeholders for new setups. Do not commit run outputs such as `.shunter/` or JUnit files such as `report.xml`, and do not add `.gitignore` entries unless asked.
+### Flow organization & matrix rules
+- Map CI jobs to Flows by build variant, job kind, or standalone stage, with shared setup in a Flow called by others and a short main Flow calling stages via `run-flow`.
+- For matrices, either call a variant Flow directly with `--flow` or pass `Job`/`Os` to one dispatch `if`/`else-if` chain whose branches contain only `run-flow` tasks and their label comments (no inline task bodies).
+- Keep wrapper matrices, avoid duplicating tasks per matrix cell, and keep OS-only setup and services in the wrapper as documented gaps.
+- Prefer one wrapper workflow and give any additional Flow or wrapper a one-line justification in the report. Keep each Flow below ~150 lines and at most two top-level `if` blocks.
+- Mirror the source workflow's runners, matrix, action versions, and triggers; sample values are placeholders for new setups. Never commit `.shunter/` or JUnit outputs, and do not add `.gitignore` entries unless asked.
 
-If `npm test` (or another package script) only runs the test runner, append JUnit flags after `npm test --`. If it chains checks and tests, split the checks and tests into separate tasks and call underlying tools directly. For tox or nox, use one task per environment and keep the tool's isolated environment; flag check environments with `stop-on-failure: false` and `fail-run-on-failure: true`. Keep JUnit only on the test task. Shunter reports every failure in one run, while a chained script stops at the first; the split is allowed and does not change upstream semantics. Explain it in the comment task's `properties.description`. A missing required JUnit file does not add a second artifact error after the task command has failed.
+### Chained checks & test scripts
+- When `npm test` (or another package script) only runs the test runner, append JUnit flags after `npm test --`.
+- When it chains checks and tests, split checks and tests into separate tasks calling the underlying tools directly, flag check tasks with `stop-on-failure: false` and `fail-run-on-failure: true`, and explain the split in the comment task's `properties.description`.
+- For `tox` or `nox`, use one task per environment to keep isolation and flag check environments. Attach JUnit only on the test task. A missing required JUnit file does not add a second artifact error after the task command has already failed.
 
 ## Validate and run until green
 
-1. Run `shunt validate path/to/build.flowbook`. For a selected flow, add `--flow <id-or-name>`. Use `--format json` to consume stable issue fields (`severity`, `file`, `line`, `column`, `path`, `code`, `message`, `hint`). Human output is the default; apply its fix hints and validate again.
-2. Run the same Flow locally: `shunt run path/to/build.flowbook --ci none` (or `shunt path/to/build.flowbook --ci none`). Use the same tool versions and inputs as CI.
-3. Read the generated HTML report and its JSON sidecar. In JSON, inspect the top-level `runStatus` and `errorMessage`, then each task's `status`, `failureMessage`, and `attempts` entries (`exitCode` and `message`). Compare JSON `testResults` with the number of `<testcase>` elements in the JUnit file written by the command; they must match, and zero is a defect. Then compare with the runner's own total. A difference is acceptable only when the runner's reporting shape explains it (for example, Node writes parent tests with subtests as `<testsuite>` elements); record that explanation in the report. Find the first failed task in execution order; it usually explains downstream skips. Fix the cause and repeat validation and run until green. If a task fails for a reason outside the Flowbook, run the project's own CI command (for example `npm test`) on the same machine. If it fails the same way, report an upstream or platform failure with quoted output, keep the Flowbook unchanged, do not edit project files or skip the task, and confirm every other task still ran. Otherwise, fix the Flowbook defect.
-4. Compare tests, artifacts, exit behavior, and failure paths with the original CI. Report every mapping, gap, and assumption.
+1. **Validate:** run `shunt validate path/to/build.flowbook` (add `--flow <id-or-name>` for a single Flow, or `--format json` for structured `severity`, `file`, `line`, `column`, `path`, `code`, `message`, `hint` fields). Apply fix hints and re-validate.
+2. **Run locally:** execute `shunt run path/to/build.flowbook --ci none` using the same OS family, tool versions, and inputs as CI when possible (for example, Linux under WSL for an Ubuntu job).
+3. **Inspect reports & test counts:**
+   - Read the HTML report and its JSON sidecar (`runStatus`, `errorMessage`, per-task `status`, `failureMessage`, and `attempts`).
+   - Compare JSON `testResults` with the number of `<testcase>` elements in the JUnit XML — they must match, and zero is a defect. Then compare against the test runner's own total; differences are acceptable only when explained by the runner's reporting shape (for example, Node writing parent tests with subtests as `<testsuite>` elements) and must be noted in the report.
+   - If a task fails for a reason outside the Flowbook, run the project's own CI command (such as `npm test`) on the same machine. If it fails the same way, report the upstream/platform failure with quoted output without editing project files or skipping the task; otherwise fix the Flowbook and repeat until green.
+4. **Compare against baseline:** verify tests, artifacts, exit behavior, and failure paths against the original CI and report every mapping, gap, and assumption.
 
-A `run-flow` task with `properties.flowbook` naming another Flowbook resolves relative to the calling Flowbook. The called Flow is selected by `properties.flow`. Do not put `${RepoRoot}` in that path: it is not expanded.
-
-For multiline commands, Shunter runs every line and returns the last line's status. Prefer one task per command; if a sequence must stay together, use `command1 || exit /b 1` on each Windows `cmd` line or chain with `&&`. On Linux use `set -e` for `/bin/sh`, or invoke Bash explicitly with `bash -eo pipefail` when pipeline failures must count.
+### Shell, Windows `ComSpec`, and stdin rules
+- **Relative `run-flow` paths:** `properties.flowbook` resolves relative to the calling Flowbook. Do not put `${RepoRoot}` in that path (it is not expanded).
+- **Multiline commands:** Shunter runs every line through the platform shell and returns the last line's exit status (they do not fail fast). Prefer one task per command; if a sequence must stay together, use `command1 || exit /b 1` or `&&` on Windows `cmd`, or `set -e` (`/bin/sh`) / `bash -eo pipefail` on Linux.
+- **Windows `ComSpec` built-ins:** `run-command` on Windows uses `ComSpec` (`cmd.exe`), where built-ins such as `del`, `copy`, and `rd` can take precedence over binaries in `node_modules\.bin` (and `cmd`'s `del` can return success when a path is missing). npm also runs package and lifecycle scripts (including `prepare`) through `cmd.exe` on Windows. Run on the CI's OS family (such as WSL for Ubuntu jobs) and report Windows-only package-script differences as upstream behavior rather than editing project scripts.
+- **Empty stdin:** waited command tasks have empty stdin, so interactive prompts fail fast. Pass non-interactive flags (`/q`, `-y`, `--yes`) or set `CI=true`.
 
 ## Common mistakes
 
-- Put every task setting under `properties`, including common settings such as
-  `environment`, `timeout-seconds`, `stop-on-failure`, and `artifacts`.
-  Use `captured-output-variable` to capture process output. Use
-  `output-variable` for a task-specific result such as a temporary directory.
+- Put every task setting under `properties`, including common settings such as `environment`, `timeout-seconds`, `stop-on-failure`, and `artifacts`. Use `captured-output-variable` for process output and `output-variable` for a task-specific result such as a temporary directory.
 
 | Wrong | Right |
 | --- | --- |
@@ -848,10 +190,704 @@ For multiline commands, Shunter runs every line and returns the last line's stat
 | Read `TaskOutput` as an output variable. | It reads the selected prior task's combined logged output (stdout and stderr when logging is enabled). To extract captured process output, set `captured-output-variable` on the producing task and pass `${Variable}` to `extract-text`. A regex no-match fails `set-variable`. |
 | Publish JUnit even when no test command ran or the file is empty. | When the upstream test runner can emit JUnit (for example pytest `--junitxml`, jest-junit, or ctest `--output-junit`), add that flag to the test task only and attach its produced file. This is the one allowed change to an upstream command; note it in the labeling comment task's `properties.description`. Never attach a file the command does not produce. |
 
-For pytest under `tox -e tests`, use `tox -e tests -- --junitxml="${FlowbookDir}/.shunter/junit/tests.xml"` when `tox.ini` passes `{posargs}`. Otherwise, tox 4 can set `PYTEST_ADDOPTS` with `tox -e tests -x "testenv:tests.set_env+=PYTEST_ADDOPTS=--junitxml=${FlowbookDir}/.shunter/junit/tests.xml"`. A task-level `PYTEST_ADDOPTS` does not reach pytest unless tox lists it in `passenv`. CTest resolves relative JUnit paths against its build/test directory, so use an absolute Flowbook-based path and point the artifact to the same file. The tox form was verified in the Loguru migration; other tox configurations remain unverified. On Windows, avoid inserting `${FlowbookDir}` directly in tox `-x` overrides because its backslashes can be parsed as escapes; when tox runs from the project root, use a project-relative `--junitxml=.shunter/junit/tests.xml` path instead. The Loguru migration verified this relative-path workaround.
+### Pytest under tox
+- When `tox.ini` passes `{posargs}`, use `tox -e tests -- --junitxml="${FlowbookDir}/.shunter/junit/tests.xml"`.
+- Otherwise, tox 4 can set `PYTEST_ADDOPTS` with `tox -e tests -x "testenv:tests.set_env+=PYTEST_ADDOPTS=--junitxml=${FlowbookDir}/.shunter/junit/tests.xml"` (a task-level `PYTEST_ADDOPTS` does not reach pytest unless tox lists it in `passenv`).
+- On Windows, avoid inserting `${FlowbookDir}` directly in tox `-x` overrides because its backslashes can be parsed as escapes; when tox runs from the project root, use a project-relative `--junitxml=.shunter/junit/tests.xml` path instead.
+- For CTest, resolve `--output-junit` with an absolute `${FlowbookDir}` path and point the artifact to that same file. *(The tox forms above were verified in the Loguru migration; other tox configurations remain unverified.)*
 
 Follow [the first CI report walkthrough](ci.md#from-flowbook-to-your-first-ci-report). Use the documented [CI migration guidance](migrate-ci.md) and [provider wrapper examples](ci.md). Check the original CI's actual commands before adopting examples. For release pipelines, preserve signing, packaging, versioning, and publication steps explicitly, then verify each output before changing required checks.
 
 ## Migration prompt
 
 Copy [the agent-neutral migration prompt](agent-migration-prompt.md) into your coding agent. It includes inventory, preservation, validation, mapping, safety, and a small-context variant.
+
+## Minimal example for every task type
+
+Each fenced `flowbook` block below is a standalone, minimal document checked against the canonical schema and `shunt validate`. Values such as paths and commands are placeholders; replace them with project-specific values before running.
+
+<!-- task-examples:start -->
+#### `comment`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: comment
+```
+
+#### `run-command`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: run-command
+    properties:
+      command: example
+```
+
+#### `create-directory`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: create-directory
+    properties:
+      directory: example
+```
+
+#### `check-file-directory`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: check-file-directory
+    properties:
+      path: example
+      kind: Any
+      expectation: Exists
+```
+
+#### `delete-directory`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: delete-directory
+    properties:
+      directory: example
+```
+
+#### `create-text-file`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: create-text-file
+    properties:
+      file-path: example
+```
+
+#### `run-python`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: run-python
+    properties:
+      path-to-python-script: example
+      inline-python-script: example
+      run-python-script: true
+      run-inline-python-script: true
+```
+
+#### `set-variable`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: set-variable
+    properties:
+      variable-name: example
+```
+
+With `source: TaskOutput`, `set-variable` reads the selected prior task's logged output (combined stdout and stderr when logging is enabled), not its `output-variable`. An empty `source-task` means the previous executed task in the same flow, call and iteration. A non-empty `regex` selects `regex-group` (default 1); if it does not match, the task fails. Use a producer's `captured-output-variable` followed by `extract-text` when you need captured process output regardless of logging, or need `extract-text` options such as `match-index`, multiline or case-insensitive matching.
+
+#### `construct-path`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: construct-path
+    properties:
+      input-var: example
+      output-var: example
+```
+
+#### `get-path-component`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: get-path-component
+    properties:
+      input-var: example
+      output-var: example
+      component: Drive
+```
+
+#### `if`
+
+The `condition` is a Python expression. It is evaluated for truth, and Flow variables are available in the `variables` dictionary by name. For example, `variables.get("RunTests") == "true"` reads the `RunTests` Flow variable. The expression also receives `env` (the process environment mapping), `task` and `workflow` namespaces, the `flow` API object, and Python built-ins. Use quoted strings for Flow variable values.
+
+```flowbook
+variables:
+- name: RunTests
+  value: "true"
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: if
+    properties:
+      condition: 'variables.get("RunTests") == "true"'
+    children:
+    - id: enabled
+      type: run-command
+      properties:
+        command: echo tests-enabled
+```
+
+#### `else`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: prior-if
+    type: if
+    properties:
+      condition: 'True'
+  - id: example
+    type: else
+```
+
+#### `else-if`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: prior-if
+    type: if
+    properties:
+      condition: 'True'
+  - id: example
+    type: else-if
+    properties:
+      condition: example
+```
+
+#### `copy-files`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: copy-files
+    properties:
+      from-path: example
+      to-path: example
+```
+
+#### `try`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: try
+```
+
+#### `catch`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: prior-try
+    type: try
+  - id: example
+    type: catch
+```
+
+#### `finally`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: prior-try
+    type: try
+  - id: prior-catch
+    type: catch
+  - id: example
+    type: finally
+```
+
+#### `git-command`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: git-command
+    properties:
+      operation: Clone
+      local-repo: example
+      remote-repo: example
+```
+
+#### `run-powershell`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: run-powershell
+    properties:
+      run-powershell-script: true
+      path-to-powershell-script: scripts/build.ps1
+      run-inline-powershell-script: false
+```
+
+The file form sets `run-powershell-script: true` and provides `path-to-powershell-script`; it does not need `inline-powershell-script`. For inline code, use `run-powershell-script: false`, `run-inline-powershell-script: true`, and provide the script text:
+
+```yaml
+properties:
+  run-powershell-script: false
+  run-inline-powershell-script: true
+  inline-powershell-script: Write-Output 'hello'
+```
+
+#### `fail`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: fail
+```
+
+#### `export-log`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: export-log
+    properties:
+      export-log-format: HTML
+```
+
+#### `run-flow`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: run-flow
+    properties:
+      flow: target
+- id: target
+  name: Target
+  tasks: []
+```
+
+A called Flow's task-level `fail-run-on-failure: true` with `stop-on-failure: false` records a continued check failure on the overall run while letting its stage continue; the `run-flow` task completes and its caller continues. A called task that fails with the default `stop-on-failure: true` makes `run-flow` fail; set continuation flags on that `run-flow` only if the caller should continue after that stage failure. Omitted `stop-on-failure` defaults to `true`, `fail-run-on-failure` to `false`, and `create-parent-directories` to `true`. Called Flows inherit Flow variables, but resolve their own Flow environment from the process environment; the caller task environment is not inherited. The called Flow's `working-directory` applies while it runs.
+
+#### `fail-if`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: fail-if
+    properties:
+      condition: example
+      mode: Python
+```
+
+#### `group`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: group
+```
+
+#### `delete-files`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: delete-files
+    properties:
+      pattern: example
+```
+
+#### `read-data-value`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: read-data-value
+    properties:
+      file-path: example
+      output-variable: example
+```
+
+#### `write-data-value`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: write-data-value
+    properties:
+      file-path: example
+```
+
+#### `create-archive`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: create-archive
+    properties:
+      source: example
+      destination: example
+```
+
+#### `extract-archive`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: extract-archive
+    properties:
+      archive-path: example
+      destination: example
+```
+
+#### `download-file`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: download-file
+    properties:
+      url: example
+      destination: example
+```
+
+#### `publish-artifact`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: publish-artifact
+    properties:
+      name: example
+      source: example
+```
+
+#### `for-each`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: for-each
+    properties:
+      pattern: example
+      items-variable: example
+      item-variable: example
+      items-source: List
+```
+
+#### `parallel`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: parallel
+```
+
+#### `calculate-file-hash`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: calculate-file-hash
+    properties:
+      file-path: example
+      output-variable: example
+```
+
+#### `write-checksums`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: write-checksums
+    properties:
+      pattern: example
+      destination: example
+```
+
+#### `verify-checksums`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: verify-checksums
+    properties:
+      checksum-file: example
+```
+
+#### `create-directory-manifest`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: create-directory-manifest
+    properties:
+      source-directory: example
+      manifest-file: example
+```
+
+#### `verify-directory-manifest`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: verify-directory-manifest
+    properties:
+      source-directory: example
+      manifest-file: example
+```
+
+#### `compare-directories`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: compare-directories
+    properties:
+      left-directory: example
+      right-directory: example
+```
+
+#### `read-repository-state`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: read-repository-state
+    properties:
+      repository-directory: example
+      output-variable: example
+```
+
+#### `check-process-startup`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: check-process-startup
+    properties:
+      executable: example
+      observation-seconds: 1
+```
+
+#### `read-file-metadata`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: read-file-metadata
+    properties:
+      file-path: example
+      output-variable: example
+```
+
+#### `read-test-report`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: read-test-report
+    properties:
+      file-path: example
+      output-variable: example
+```
+
+#### `extract-text`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: extract-text
+    properties:
+      pattern: example
+      output-variable: example
+```
+
+`extract-text` accepts text directly or from a file and fails if the pattern or selected capture does not match. To extract captured output from a prior command, set `captured-output-variable` on that command and pass the variable as `text` to this task.
+
+#### `validate-data`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: validate-data
+    properties:
+      data-file: example
+      schema-file: example
+```
+
+#### `compare-data`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: compare-data
+    properties:
+      left-file: example
+      right-file: example
+```
+
+#### `temporary-directory`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: temporary-directory
+    properties:
+      output-variable: example
+```
+
+#### `sleep`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: sleep
+    properties:
+      duration-milliseconds: 1000
+```
+<!-- task-examples:end -->

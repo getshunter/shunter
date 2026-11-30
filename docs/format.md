@@ -47,9 +47,11 @@ flows:
           flow: prepare
 ```
 
-Variable values are strings. Declared Flowbook variables are non-mutable by default; set `mutable: true` on a declaration to allow tasks (such as `set-variable`, output capture, or Python scripts) to assign it during execution (older Flowbooks using the legacy `immutable: false` spelling are still accepted when loading). `${Name}`, `$env{NAME}` and `$settings{key}` expand in run-command commands, task environment values, conditions, and other documented value properties. `$${` escapes a variable opener: `$${name}` and `$${targets[@]}` reach the shell as `${name}` and `${targets[@]}`, and the text after that opener is not expanded. A `$` before the escape is ordinary text, and there is no escape for an escape, so `$$${A}` yields `$${A}`. Only `${` is escapable: `$$env{NAME}` is `$` followed by the environment value, and `$$settings{key}` is `$` followed by the setting. `$${settings.x}` stays the literal text `${settings.x}`. Inline PowerShell and Python script bodies pass through verbatim; pass values through task `environment` and read `$env:NAME` in PowerShell or `os.environ["NAME"]` in Python. Use `sensitive: true` for secret values; do not store real credentials in a committed file. Environment declarations use names and values. A `run-flow` task calls another Flow by ID or name. `parallel` accepts bounded leaf tasks; see [known limitations](known-limitations.md).
-
-An `if` or `else-if` task's `condition` is evaluated as a Python expression. Its result is tested for truth. Flow variables are strings available through `variables.get("Name")`; for example, `variables.get("Configuration") == "Release"`. The expression also receives `env`, `task`, `workflow`, and `flow`, plus Python built-ins. `${Name}` tokens in the condition are expanded before expression evaluation.
+- **Variables:** values are strings and non-mutable by default. Set `mutable: true` on a declaration to allow tasks (`set-variable`, output capture, or Python scripts) to reassign it during execution (legacy `immutable: false` is still accepted). Use `sensitive: true` for secret values; never store real credentials in a committed file.
+- **Expansion & escaping:** `${Name}`, `$env{NAME}`, and `$settings{key}` expand in `run-command` commands, task environment values, conditions, and other documented value properties. `$${` escapes `${` (`$${name}` reaches the shell as `${name}`); `$$${A}` yields `$${A}`. Only `${` is escapable, so `$$env{NAME}` and `$$settings{key}` still expand after the leading `$`, while `$${settings.x}` stays literal text.
+- **Inline scripts:** PowerShell and Python script bodies pass through verbatim. Pass values through task `environment` and read `$env:NAME` in PowerShell or `os.environ["NAME"]` in Python.
+- **Flows & concurrency:** `run-flow` calls another Flow by ID or name. `parallel` runs bounded leaf tasks concurrently; see [known limitations](known-limitations.md).
+- **Conditions:** an `if` or `else-if` task's `condition` is evaluated as a Python expression for truth. Flow variables are available in `variables.get("Name")` (for example, `variables.get("Configuration") == "Release"`), alongside `env`, `task`, `workflow`, `flow`, and Python built-ins. `${Name}` tokens expand before evaluation.
 
 ## Task properties
 
@@ -82,13 +84,11 @@ Consult the schema for which common settings apply to each task type.
 
 ## Task types
 
-Task types are declared by the task schema and generated task definitions:
+All built-in task types and their properties are listed in the [Task reference](tasks.md) and declared by the generated [Flowbook JSON Schema](../schema/flowbook.schema.json).
 
-`comment`, `run-command`, `create-directory`, `check-file-directory`, `delete-directory`, `create-text-file`, `run-python`, `set-variable`, `construct-path`, `get-path-component`, `if`, `else-if`, `else`, `copy-files`, `try`, `catch`, `finally`, `git-command`, `run-powershell`, `fail`, `export-log`, `run-flow`, `fail-if`, `group`, `delete-files`, `read-data-value`, `write-data-value`, `create-archive`, `extract-archive`, `download-file`, `publish-artifact`, `for-each`, `parallel`, `calculate-file-hash`, `write-checksums`, `verify-checksums`, `create-directory-manifest`, `verify-directory-manifest`, `compare-directories`, `read-repository-state`, `check-process-startup`, `read-file-metadata`, `read-test-report`, `extract-text`, `validate-data`, `compare-data`, and `temporary-directory`.
+See the [debugger sample](../samples/debugger.flowbook), [control-flow sample](../samples/control-flow.flowbook), and [basic CMake sample](../samples/basic.flowbook). Run any sample with `shunt run <sample>.flowbook`, and select a Flow with `--flow <id-or-name>`.
 
-See the [basic sample](../samples/basic.flowbook), [control-flow sample](../samples/control-flow.flowbook), and [debugger sample](../samples/debugger.flowbook). The basic sample assumes a configured CMake project with a `build/` directory in the current working directory; control-flow and debugger run without that project. Run a sample with `shunt run samples/basic.flowbook`; select a Flow with `--flow <id-or-name>`.
-
-The full [JSON Schema](../schema/flowbook.schema.json) uses `$id` `https://shunter.dev/schemas/flowbook.schema.json`. That identifier is not a claim that `shunter.dev` serves the schema. The public copy is byte-identical to `schemas/flowbook.schema.json` today, but no check currently enforces that.
+The [JSON Schema](../schema/flowbook.schema.json) uses `$id` `https://shunter.dev/schemas/flowbook.schema.json` as its schema identifier.
 
 ## Working directories
 

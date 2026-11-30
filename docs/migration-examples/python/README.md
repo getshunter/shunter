@@ -1,5 +1,13 @@
 # Python migration sample
 
-Provenance: original CI excerpt authored for this gallery; no upstream project code copied. The wrapper uses Python 3.11 and 3.12, installs Ruff and pytest, then calls lint and test stage Flows through the main Flow. Lint is a continued check failure and the test Flow publishes JUnit.
+Provenance: self-contained gallery example based on a Python CI workflow; no upstream project code is copied.
 
-The local run was started from outside this folder. Lint continued after Ruff was unavailable, then the test task ran and failed because pytest is not installed on the validation machine; no tools were installed.
+The companion GitHub Actions wrapper tests Python 3.11 and 3.12, installs Ruff and pytest, and invokes `python.flowbook`, which coordinates separate lint and test stage Flows from a short main Flow.
+
+| Original CI step | Flowbook replacement |
+| --- | --- |
+| Checkout, Python matrix (`3.11`, `3.12`), and tool install | Remains in `shunter.yml`. |
+| Lint (`ruff check`) | Separate `lint` stage Flow with `stop-on-failure: false` and `fail-run-on-failure: true` so test tasks still run. |
+| Tests (`pytest --junitxml`) | Separate `test` stage Flow publishing JUnit XML under `.shunter/junit/`. |
+
+This Flowbook is validated with `shunt validate`; running it end to end locally requires `ruff` and `pytest` on your machine.

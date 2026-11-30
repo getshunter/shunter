@@ -1,6 +1,6 @@
 # `shunt` command-line reference
 
-`shunt` runs a Flowbook without the desktop app. The Debug build used for this reference prints the full option list with `shunt --help`; check `shunt --version` when diagnosing a packaged runner.
+`shunt` runs a Flowbook without the desktop app. Run `shunt --help` for the full option list, and `shunt --version` when diagnosing a packaged runner.
 
 ## Commands
 
@@ -87,11 +87,9 @@ These variables configure runner behavior. Other operating-system variables rema
 | `USER`, `HOME`, `USERPROFILE` | Read for the current user and home-directory file-safety checks. |
 | `ComSpec` | On Windows, the command shell used by process tasks. |
 
-On Windows, `run-command` uses `ComSpec` (normally `cmd.exe`). Its built-ins such as `del`, `copy`, and `rd` take precedence over package executables with the same name, including tools in `node_modules\.bin`. An npm script written for Ubuntu CI can therefore behave differently on Windows. Run the Flow locally on the same OS family as CI when possible, such as Linux under WSL for an Ubuntu job. If your local OS differs, record that in the report instead of editing upstream scripts. Waited command tasks run with empty standard input, so interactive prompts fail fast. Migrated commands should pass non-interactive flags such as `/q`, `-y`, or `--yes`, or set `CI=true`.
+On Windows, `run-command` uses `ComSpec` (normally `cmd.exe`), and npm also runs package and lifecycle scripts (including `prepare` during `npm install`) through `cmd.exe`. Built-ins such as `del`, `copy`, and `rd` take precedence over binaries in `node_modules\.bin`, and `cmd`'s `del` can return success when a path is missing. Run Flows locally on the same OS family as CI when possible (for example, Linux under WSL for an Ubuntu job), and report Windows-only package-script differences as upstream behavior rather than editing project scripts. Waited command tasks run with empty standard input, so interactive prompts fail fast — pass non-interactive flags (`/q`, `-y`, `--yes`) or set `CI=true`.
 
 Multiline `run-command` values run every line through the platform shell. The task uses the final line's exit status; it is not fail-fast, matching `/bin/sh -c`. On Windows, percent-variable and shell expansion still apply as they do to a single `cmd.exe` command, and text that cannot be represented in the command shell's system encoding is rejected before launch. Keep a task to one logical step and split independent commands into tasks.
-
-On Windows, npm also runs package scripts and lifecycle scripts (including `prepare` during `npm install`) through its default `cmd.exe` shell. A script such as `del distribution && tsc` therefore uses cmd's `del` even outside Shunter, and cmd's `del` can return success when the path is missing. Run on the CI's OS family (for example, use WSL for Ubuntu jobs) and treat Windows-only package-script differences as upstream behavior to report, not change.
 
 ## Reports and logs
 
@@ -116,7 +114,7 @@ shunt --version
 shunt --help
 shunt validate samples/basic.flowbook
 shunt run samples/cmake-starter/build.flowbook --var Configuration=Release
-shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.3.0.1205 --output .github/workflows/shunter.yml
+shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.3.0.1226 --output .github/workflows/shunter.yml
 ```
 
 See [Quick start](quick-start.md) for the first desktop and headless run.
