@@ -1,0 +1,49 @@
+variables:
+  - group: Project
+    values:
+      - name: NodeEnvironment
+        value: test
+flows:
+  - id: build
+    name: Install, test, and package
+    description: Install project dependencies, run Node tests, and pack the npm archive.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-install
+        type: comment
+        name: Install project dependencies
+        properties:
+          comment: Install project dependencies
+      - id: install
+        type: run-command
+        properties:
+          command: npm install --ignore-scripts --no-audit --no-fund
+          environment:
+            NODE_ENV: ${NodeEnvironment}
+          captured-output-variable: InstallOutput
+      - id: spacer-before-test
+        type: comment
+        properties:
+          comment: ''
+      - id: label-test
+        type: comment
+        name: Run Node tests
+        properties:
+          comment: Run Node tests
+      - id: test
+        type: run-command
+        properties:
+          command: npm test
+      - id: spacer-before-package
+        type: comment
+        properties:
+          comment: ''
+      - id: label-package
+        type: comment
+        name: Create the package archive
+        properties:
+          comment: Create the package archive
+      - id: package
+        type: run-command
+        properties:
+          command: npm pack

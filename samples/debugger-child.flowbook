@@ -1,0 +1,35 @@
+# Called by debugger.flowbook. Step Into to inspect a cross-Flowbook frame.
+variables:
+  - group: Sample
+    values:
+      - name: ChildOnly
+        value: available in the called Flowbook
+flows:
+  - id: inspect
+    name: Inspect greeting
+    description: Capture the inherited greeting and print the child Flowbook context.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-capture
+        type: comment
+        name: Capture the inherited greeting
+        properties:
+          comment: Capture the inherited greeting
+      - id: capture
+        type: set-variable
+        properties:
+          variable-name: SeenGreeting
+          variable-value: ${Greeting}
+      - id: spacer-before-show
+        type: comment
+        properties:
+          comment: ''
+      - id: label-show
+        type: comment
+        name: Show child context
+        properties:
+          comment: Show child context
+      - id: show
+        type: run-command
+        properties:
+          command: "echo ${ChildOnly}: ${SeenGreeting}"

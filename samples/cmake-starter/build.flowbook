@@ -1,0 +1,49 @@
+variables:
+  - group: Build
+    values:
+      - name: Configuration
+        value: Debug
+flows:
+  - id: build
+    name: Build and test
+    description: Configure the CMake project, build the C++ target, and run CTest.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-configure
+        type: comment
+        name: Configure CMake
+        properties:
+          comment: Configure CMake
+      - id: configure
+        type: run-command
+        properties:
+          command: cmake -S . -B build
+          captured-output-variable: ConfigureOutput
+      - id: spacer-before-compile
+        type: comment
+        properties:
+          comment: ''
+      - id: label-compile
+        type: comment
+        name: Build the C++ target
+        properties:
+          comment: Build the C++ target
+      - id: compile
+        type: run-command
+        properties:
+          command: cmake --build build --config ${Configuration}
+          environment:
+            CMAKE_BUILD_PARALLEL_LEVEL: "2"
+      - id: spacer-before-test
+        type: comment
+        properties:
+          comment: ''
+      - id: label-test
+        type: comment
+        name: Run CTest
+        properties:
+          comment: Run CTest
+      - id: test
+        type: run-command
+        properties:
+          command: ctest --test-dir build -C ${Configuration} --output-on-failure

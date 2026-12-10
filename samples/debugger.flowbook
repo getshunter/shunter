@@ -1,0 +1,180 @@
+# Turn off Retain variable values after runs in Settings > Execution before debugging.
+# Choose Run > Start Debugging (or the toolbar button) to stop before the first task.
+# Step Over (F10), then Step Into (F11) to enter the loop and nested Flowbook call.
+# Variables/Watch shows Greeting, Item, ItemIndex and FlowId. Continue (F5) to finish.
+variables:
+  - group: Sample
+    values:
+      - name: OutputDirectory
+        value: ${FlowbookDir}/output
+      - name: Greeting
+        value: hello
+        mutable: true
+flows:
+  - id: step
+    name: Step through
+    description: Assignment, iteration, a cross-Flowbook call, Parallel and a successful retry.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-assign
+        type: comment
+        name: Update the greeting variable
+        properties:
+          comment: Update the greeting variable
+      - id: assign
+        type: set-variable
+        properties:
+          variable-name: Greeting
+          variable-value: hello from the debugger
+      - id: spacer-before-prepare
+        type: comment
+        properties:
+          comment: ''
+      - id: label-prepare
+        type: comment
+        name: Create the output directory
+        properties:
+          comment: Create the output directory
+      - id: prepare
+        type: create-directory
+        properties:
+          directory: ${OutputDirectory}
+      - id: spacer-before-show
+        type: comment
+        properties:
+          comment: ''
+      - id: label-show
+        type: comment
+        name: Print the updated greeting
+        properties:
+          comment: Print the updated greeting
+      - id: show
+        type: run-command
+        properties:
+          command: echo ${Greeting}
+      - id: spacer-before-items
+        type: comment
+        properties:
+          comment: ''
+      - id: label-items
+        type: comment
+        name: Echo three items
+        properties:
+          comment: Echo three items
+      - id: items
+        type: for-each
+        properties:
+          items: |-
+            alpha
+            beta
+            gamma
+          index-variable: ItemIndex
+        children:
+          - id: label-echo-item
+            type: comment
+            name: Print the current item and index
+            properties:
+              comment: Print the current item and index
+          - id: echo-item
+            type: run-command
+            properties:
+              command: echo ${ItemIndex}:${Item}
+      - id: spacer-before-inspect-child
+        type: comment
+        properties:
+          comment: ''
+      - id: label-inspect-child
+        type: comment
+        name: Inspect in another Flowbook
+        properties:
+          comment: Inspect in another Flowbook
+      - id: inspect-child
+        type: run-flow
+        properties:
+          flowbook: debugger-child.flowbook
+          flow: inspect
+      - id: spacer-before-together
+        type: comment
+        properties:
+          comment: ''
+      - id: label-together
+        type: comment
+        name: Run two commands in parallel
+        properties:
+          comment: Run two commands in parallel
+      - id: together
+        type: parallel
+        properties:
+          max-parallel: 2
+          fail-fast: false
+        children:
+          - id: first
+            type: run-command
+            properties:
+              command: echo parallel-one
+          - id: second
+            type: run-command
+            properties:
+              command: echo parallel-two
+      - id: spacer-before-retry
+        type: comment
+        properties:
+          comment: ''
+      - id: label-retry
+        type: comment
+        name: Succeed on the second attempt
+        properties:
+          comment: Succeed on the second attempt
+          description: The first attempt fails on purpose so the retry path runs.
+      - id: retry
+        type: run-python
+        properties:
+          inline-python-script: |-
+            import os
+            path = os.environ["SAMPLE_RETRY_FILE"]
+            count = int(open(path, encoding="utf-8").read()) if os.path.exists(path) else 0
+            count += 1
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(str(count))
+            if count < 2:
+                raise RuntimeError("attempt " + str(count) + " fails so the retry can run")
+            print("retry-ok", count)
+          retry-count: 1
+          environment:
+            SAMPLE_RETRY_FILE: ${OutputDirectory}/retry-${RunId}.txt
+
+  - id: failure
+    name: Failure
+    description: Enable Break on failure. This task fails after its single retry.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-deliberate-failure
+        type: comment
+        name: Raise an expected failure after retrying
+        properties:
+          comment: Raise an expected failure after retrying
+      - id: deliberate-failure
+        type: run-python
+        properties:
+          inline-python-script: |-
+            raise RuntimeError("Expected sample failure after retries; inspect the cause and Show Output.")
+          retry-count: 1
+
+  - id: timeout
+    name: Timeout
+    description: Expected to fail. The Python sleep is longer than the one-second timeout.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-slow
+        type: comment
+        name: Sleep past the timeout
+        properties:
+          comment: Sleep past the timeout
+      - id: slow
+        type: run-python
+        properties:
+          inline-python-script: |-
+            import time
+            time.sleep(30)
+            print("should-not-print")
+          timeout-seconds: 1

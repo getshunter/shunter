@@ -1,0 +1,75 @@
+variables:
+  - group: Build
+    values:
+      - name: Configuration
+        value: Debug
+      - name: BuildDir
+        value: build
+
+flows:
+  - id: build
+    name: Build
+    description: Restore dependencies, compile, and run tests in the current CMake build directory.
+    tasks:
+      - id: label-restore
+        type: comment
+        name: Restore dependencies
+        properties:
+          comment: Restore dependencies
+      - id: restore
+        type: run-command
+        properties:
+          command: cmake --build ${BuildDir} --target restore
+      - id: spacer-before-compile
+        type: comment
+        properties:
+          comment: ''
+      - id: label-compile
+        type: comment
+        name: Compile the project
+        properties:
+          comment: Compile the project
+      - id: compile
+        type: run-command
+        properties:
+          command: cmake --build ${BuildDir} --config ${Configuration}
+      - id: spacer-before-test
+        type: comment
+        properties:
+          comment: ''
+      - id: label-test
+        type: comment
+        name: Run tests
+        properties:
+          comment: Run tests
+      - id: test
+        type: run-command
+        properties:
+          command: ctest --test-dir ${BuildDir} --output-on-failure
+
+  - id: release
+    name: Release
+    description: Run the build Flow, then package the build output.
+    tasks:
+      - id: label-call-build
+        type: comment
+        name: Build before packaging
+        properties:
+          comment: Build before packaging
+      - id: call-build
+        type: run-flow
+        properties:
+          flow: build
+      - id: spacer-before-package
+        type: comment
+        properties:
+          comment: ''
+      - id: label-package
+        type: comment
+        name: Package build artifacts
+        properties:
+          comment: Package build artifacts
+      - id: package
+        type: run-command
+        properties:
+          command: cmake --build ${BuildDir} --target package

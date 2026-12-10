@@ -1,0 +1,66 @@
+# Changelog
+
+## 0.4.0.1391 (2026-12-10)
+
+### Maintenance
+
+- Populate GitHub Release descriptions directly from the release's `CHANGELOG.md` section and improve release packaging and publication diagnostics.
+
+## 0.4.0.1384 (2026-12-10)
+### Desktop debugger
+
+- Redesigned the Task Toolbox with category chips, compact layout, preview footer, drop indicator and HiDPI vector task icons.
+- Added **Run-Stopping** and **All Failures** modes to Break on Task Failure, and moved failure-pause recovery controls into a central banner.
+- Simplified the Execution Log hierarchy, moved Task Info actions to a context menu, auto-collapsed completed tasks and returned to the top-level Flow when a run finishes in a sub-Flow.
+- Added **Find References** for machine settings, a console font preference in Settings and an **About Shunter** dialog with license and third-party notice views.
+
+### Tasks and runner
+
+- Added **Compare** mode (including `IsTrue` and `IsFalse` operators) to `If`, `Else If` and `Fail If` tasks, plus Python condition helpers (`v`, `flow.vars`, `is_true`, `is_false`, `exists`, `has_line`).
+- Added CI-oriented toolbox tasks and expanded `Read/Write Data Value`, `Read Repository State`, `Run Flow`, `Run PowerShell` (`working-directory`) and `Publish Artifact` (`required`).
+- Normalized repository-relative paths and added warnings for local paths in `shunt ci-setup`.
+
+### Reports
+
+- Upgraded HTML run reports with a clearer task hierarchy, detail panel, Failures/Warnings/Muted classification, task summary strip and Test Results tab.
+- Sanitized invalid UTF-8 bytes when exporting HTML, Markdown and JUnit reports.
+
+### Packaging and licensing
+
+- Bundled verbatim LGPL-3.0 and GPL-3.0 license texts, desktop EULA and updated third-party notices in the Windows installer, Linux AppImage and standalone runner archives, and added public legal documentation.
+
+## 0.3.0.1226 (2026-12-01)
+
+### Desktop debugger
+
+- Edit Flowbooks in a visual task tree with typed Inspector fields, validation and YAML persistence.
+- Run a whole Flow, selected tasks or from a selected task; pause at breakpoints, step through nested Flows and inspect variables, environment and output.
+- Browse recorded execution history and task output; inspect live and recorded CPU, memory and process information on supported platforms.
+- Search and replace across Flowbooks, including undo and redo of the last replacement.
+
+### Runner
+
+- Run Flowbooks from the standalone `shunt` executable with the `shunt run <flowbook>` command.
+- Execute commands, scripts, file and archive operations, conditions, retries, timeouts, nested Flows, bounded Parallel tasks and data/report tasks.
+- Give waited-for command tasks empty stdin so interactive prompts fail immediately.
+- Bundle a pinned relocatable Python runtime in runner archives.
+
+### CI integration
+
+- Install a pinned runner through the GitHub Action, cache it, and publish HTML reports, requested artifacts and a job summary.
+- Generate setup wrappers for GitHub Actions, GitLab, Azure Pipelines, Jenkins and Bamboo. Only GitHub is validated end to end; the other providers remain experimental.
+- Pause headless runs at breakpoints or stopping failures with a configurable timeout.
+
+### Reports
+
+- Export HTML, JSON and Markdown run reports with task output, status, timeline, inputs and artifacts.
+- Publish CI summaries and supported provider annotations; parse supported test result formats.
+
+### Resource monitoring
+
+- Track process CPU and memory information during supported process tasks, with live views and recorded resource summaries.
+
+### Security
+
+- Mark Flowbook values with `sensitive` and automatically recognize common secret-like names; mask sensitive values across runner, report and debugger surfaces.
+- Package standalone runners with SHA-256 sidecars and third-party notices.

@@ -1,0 +1,224 @@
+# Default Flow is green. It uses the bundled Python worker for If / Else If conditions.
+# The last Flow fails on purpose. Run it with: shunt run samples/control-flow.flowbook --flow deliberate-failure
+variables:
+  - group: Sample
+    values:
+      - name: Mode
+        value: unset
+        mutable: true
+flows:
+  - id: success
+    name: Control flow
+    description: Comment, group, conditions, try/catch/finally, an ignored failure, a Flow call, and a disabled task.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-set-mode
+        type: comment
+        name: Set the sample mode
+        properties:
+          comment: Set the sample mode
+      - id: set-mode
+        type: set-variable
+        properties:
+          variable-name: Mode
+          variable-value: sample
+      - id: spacer-before-checks
+        type: comment
+        properties:
+          comment: ''
+      - id: label-checks
+        type: comment
+        name: Run grouped checks
+        properties:
+          comment: Run grouped checks
+      - id: checks
+        type: group
+        children:
+          - id: label-show-mode
+            type: comment
+            name: Print the active mode
+            properties:
+              comment: Print the active mode
+          - id: show-mode
+            type: run-command
+            properties:
+              command: echo ${Mode}
+          - id: spacer-before-branch
+            type: comment
+            properties:
+              comment: ''
+          - id: label-branch
+            type: comment
+            name: Evaluate conditional branches
+            properties:
+              comment: Evaluate conditional branches
+          - id: when-true
+            type: if
+            properties:
+              condition: "2 + 2 == 4"
+            children:
+              - id: label-taken
+                type: comment
+                name: Report the taken branch
+                properties:
+                  comment: Report the taken branch
+              - id: taken
+                type: run-command
+                properties:
+                  command: echo branch-taken
+          - id: when-else-if
+            type: else-if
+            properties:
+              condition: "False"
+            children:
+              - id: label-unwanted-else-if
+                type: comment
+                name: Guard skipped else-if branch
+                properties:
+                  comment: Guard skipped else-if branch
+              - id: unwanted-else-if
+                type: fail
+                properties:
+                  message: Else-if ran even though the If branch was taken.
+          - id: when-else
+            type: else
+            children:
+              - id: label-unwanted-else
+                type: comment
+                name: Guard skipped else branch
+                properties:
+                  comment: Guard skipped else branch
+              - id: unwanted-else
+                type: fail
+                properties:
+                  message: Else ran even though the If branch was taken.
+      - id: spacer-before-try
+        type: comment
+        properties:
+          comment: ''
+      - id: label-try
+        type: comment
+        name: Handle a failure with try, catch, and finally
+        properties:
+          comment: Handle a failure with try, catch, and finally
+      - id: attempt
+        type: try
+        children:
+          - id: label-handled
+            type: comment
+            name: Raise a handled failure
+            properties:
+              comment: Raise a handled failure
+          - id: handled
+            type: fail
+            properties:
+              message: This failure is caught.
+      - id: recover
+        type: catch
+        children:
+          - id: label-caught
+            type: comment
+            name: Report caught failure
+            properties:
+              comment: Report caught failure
+          - id: caught
+            type: run-command
+            properties:
+              command: echo caught
+      - id: cleanup
+        type: finally
+        children:
+          - id: label-finished
+            type: comment
+            name: Run cleanup after try and catch
+            properties:
+              comment: Run cleanup after try and catch
+          - id: finished
+            type: run-command
+            properties:
+              command: echo finally
+      - id: spacer-before-ignored
+        type: comment
+        properties:
+          comment: ''
+      - id: label-ignored
+        type: comment
+        name: Allow a non-fatal failure to continue
+        properties:
+          comment: Allow a non-fatal failure to continue
+          description: Stop on failure is off, so the Flow continues and still succeeds.
+      - id: ignored
+        type: run-command
+        properties:
+          command: exit 1
+          on-failure: ContinueAndIgnore
+      - id: spacer-before-continued
+        type: comment
+        properties:
+          comment: ''
+      - id: label-continued
+        type: comment
+        name: Confirm execution continues
+        properties:
+          comment: Confirm execution continues
+      - id: continued
+        type: run-command
+        properties:
+          command: echo continued
+      - id: spacer-before-helper
+        type: comment
+        properties:
+          comment: ''
+      - id: label-call-helper
+        type: comment
+        name: Call the helper Flow
+        properties:
+          comment: Call the helper Flow
+      - id: call-helper
+        type: run-flow
+        properties:
+          flow: helper
+      - id: spacer-before-disabled
+        type: comment
+        properties:
+          comment: ''
+      - id: label-disabled
+        type: comment
+        name: Skip a disabled task
+        properties:
+          comment: Skip a disabled task
+      - id: disabled
+        type: fail
+        properties:
+          message: A disabled task must not run.
+          enabled: false
+
+  - id: helper
+    name: Helper
+    description: Called by the default Flow.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-ok
+        type: comment
+        name: Report helper completion
+        properties:
+          comment: Report helper completion
+      - id: ok
+        type: run-command
+        properties:
+          command: echo helper-ok
+
+  - id: deliberate-failure
+    name: Deliberate failure
+    description: Expected to fail. Do not use this as the default run.
+    working-directory: ${FlowbookDir}
+    tasks:
+      - id: label-fail
+        type: comment
+        name: Fail on purpose
+        properties:
+          comment: Fail on purpose
+      - id: fail
+        type: fail
+        properties:
+          message: This Flow fails on purpose.

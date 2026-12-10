@@ -1,0 +1,28 @@
+variables:
+  Configuration: Debug
+
+flows:
+  - id: environment
+    name: Environment example
+    environment:
+      BUILD_MODE: '${Configuration}'
+      FLOW_ENV_EXAMPLE: workflow
+      PYTHONHOME: '' # Empty unsets an inherited variable.
+    tasks:
+      - id: workflow-value
+        type: run-command
+        name: Use workflow environment
+        properties:
+          command: 'echo Mode: $env{BUILD_MODE}, source: $env{FLOW_ENV_EXAMPLE}'
+      - id: task-value
+        type: run-command
+        name: Override for one task
+        properties:
+          command: 'echo Source: $env{FLOW_ENV_EXAMPLE}'
+          environment:
+            FLOW_ENV_EXAMPLE: 'task-from-$env{FLOW_ENV_EXAMPLE}'
+      - id: restored
+        type: run-command
+        name: Workflow value restored
+        properties:
+          command: 'echo Source: $env{FLOW_ENV_EXAMPLE}'

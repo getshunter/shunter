@@ -1,0 +1,106 @@
+# Open this book to exercise Sections, Overview, Flow calls, and the Inspector.
+# The Problems section is invalid on purpose: one Flow has no id, and two Flows share an id.
+# Running the book without --flow executes Welcome, which stays valid.
+# `shunt validate` reports the two id problems and exits with an error.
+sections:
+  - "Guides"
+  - "Examples"
+  - "Problems"
+variables:
+  - group: "Sample"
+    values:
+      - name: "Greeting"
+        value: "hello from the navigation sample"
+flows:
+  - id: "welcome"
+    name: "Welcome"
+    section: "Guides"
+    description: "Short default Flow. Safe to run while clicking through the navigator."
+    tasks:
+      - id: "announce"
+        type: run-command
+        name: "Announce"
+        properties:
+          command: "echo ${Greeting}"
+          working-directory: "${FlowbookDir}"
+  - id: "inspector"
+    name: "Inspector tour"
+    section: "Guides"
+    description: "A comment, a variable assignment, and a command, so the Inspector shows three editors."
+    tasks:
+      - id: "note"
+        type: comment
+        name: "What this Flow is for"
+        properties:
+          comment: "Select each task and look at the Inspector. Nothing here runs a build."
+      - id: "remember"
+        type: set-variable
+        name: "Remember a value"
+        properties:
+          variable-name: "Noted"
+          variable-value: "inspector-value"
+      - id: "show"
+        type: run-command
+        name: "Show the value"
+        properties:
+          command: "echo ${Noted}"
+          working-directory: "${FlowbookDir}"
+  - id: "call-welcome"
+    name: "Call Welcome"
+    section: "Examples"
+    description: "Runs the Welcome Flow in this same book."
+    tasks:
+      - id: "call"
+        type: run-flow
+        name: "Run Welcome"
+        properties:
+          flow: "welcome"
+  - id: "notes"
+    name: "Notes"
+    section: "Examples"
+    description: "A second short Example, so the Section has more than one Flow."
+    tasks:
+      - id: "note"
+        type: comment
+        name: "Section member"
+        properties:
+          comment: "This Flow exists so Examples contains more than the call."
+      - id: "echo"
+        type: run-command
+        name: "Echo"
+        properties:
+          command: "echo notes"
+          working-directory: "${FlowbookDir}"
+  - id: ""
+    name: "Missing identifier"
+    section: "Problems"
+    description: "Overview should explain that this Flow has no id."
+    tasks:
+      - id: "echo"
+        type: run-command
+        name: "Echo"
+        properties:
+          command: "echo missing-id"
+          working-directory: "${FlowbookDir}"
+  - id: "repeated"
+    name: "Repeated identifier"
+    section: "Problems"
+    description: "Shares its id with the next Flow. Overview should report the duplicate."
+    tasks:
+      - id: "echo"
+        type: run-command
+        name: "Echo"
+        properties:
+          command: "echo repeated-first"
+          working-directory: "${FlowbookDir}"
+  - id: "repeated"
+    name: "Repeated identifier again"
+    section: "Problems"
+    description: "The second Flow with id 'repeated'."
+    tasks:
+      - id: "echo"
+        type: run-command
+        name: "Echo"
+        properties:
+          command: "echo repeated-second"
+          working-directory: "${FlowbookDir}"

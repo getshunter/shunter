@@ -1,0 +1,140 @@
+flows:
+  - id: ParentPipeline
+    name: Parent Pipeline
+    description: Launch a child shunt process and stream its nested flow and task hierarchy live into this run.
+    working-directory: "${FlowbookDir}"
+    tasks:
+      - id: label-parent-prep
+        type: comment
+        name: Prepare on the parent process
+        properties:
+          comment: Prepare on the parent process
+      - id: parent-prep
+        type: run-command
+        name: Prepare parent workspace
+        properties:
+          command: echo Starting parent pipeline (run ${RunId})
+      - id: spacer-before-child
+        type: comment
+        properties:
+          comment: ''
+      - id: label-launch-child
+        type: comment
+        name: Continue execution in a separate shunt process
+        properties:
+          comment: Continue execution in a separate shunt process
+      - id: launch-child
+        type: run-command
+        name: Run Child Build in separate shunt process
+        properties:
+          command: '"${ShuntExecutable}" "${FlowbookDir}/${FlowbookFilename}" --flow ChildBuild --var RunId=${RunId}-child --ci none --no-html-log'
+      - id: spacer-after-child
+        type: comment
+        properties:
+          comment: ''
+      - id: label-parent-finish
+        type: comment
+        name: Finish on the parent process
+        properties:
+          comment: Finish on the parent process
+      - id: parent-finish
+        type: run-command
+        name: Complete parent pipeline
+        properties:
+          command: echo Parent pipeline completed
+
+  - id: ParentWithChildFailure
+    name: Parent With Child Failure
+    description: Launch a failing child shunt process to demonstrate cross-process failure drill-down and leaf failure recaps.
+    working-directory: "${FlowbookDir}"
+    tasks:
+      - id: label-launch-failing-child
+        type: comment
+        name: Run a child flow that fails inside try/finally
+        properties:
+          comment: Run a child flow that fails inside try/finally
+      - id: launch-failing-child
+        type: run-command
+        name: Run Child Failing Build in separate shunt process
+        properties:
+          command: '"${ShuntExecutable}" "${FlowbookDir}/${FlowbookFilename}" --flow ChildFailingBuild --var RunId=${RunId}-child-fail --ci none --no-html-log'
+
+  - id: ChildBuild
+    name: Child Build
+    description: Executed inside a child shunt process; includes a nested flow call and short pauses for live log observation.
+    working-directory: "${FlowbookDir}"
+    tasks:
+      - id: label-child-compile
+        type: comment
+        name: Compile inside the child process
+        properties:
+          comment: Compile inside the child process
+      - id: child-compile
+        type: run-command
+        name: Compile targets
+        properties:
+          command: echo Compiling targets inside child run ${RunId}
+      - id: child-pause
+        type: sleep
+        name: Simulate build work
+        properties:
+          duration-milliseconds: "400"
+      - id: spacer-before-child-tests
+        type: comment
+        properties:
+          comment: ''
+      - id: label-child-tests
+        type: comment
+        name: Call a nested flow inside the child process
+        properties:
+          comment: Call a nested flow inside the child process
+      - id: call-child-tests
+        type: run-flow
+        name: Run Child Tests
+        properties:
+          flow: ChildTests
+
+  - id: ChildTests
+    name: Child Tests
+    description: Nested flow invoked from ChildBuild inside the child shunt process.
+    working-directory: "${FlowbookDir}"
+    tasks:
+      - id: child-unit-tests
+        type: run-command
+        name: Run unit tests
+        properties:
+          command: echo Unit tests passed inside child process
+      - id: child-smoke-tests
+        type: run-command
+        name: Run smoke tests
+        properties:
+          command: echo Smoke tests passed inside child process
+
+  - id: ChildFailingBuild
+    name: Child Failing Build
+    description: Fails inside a try block with finally cleanup to demonstrate leaf-failure attribution across the process boundary.
+    working-directory: "${FlowbookDir}"
+    tasks:
+      - id: child-try
+        type: try
+        name: Build and test in child process
+        children:
+          - id: child-step-ok
+            type: run-command
+            name: Configure child build
+            properties:
+              command: echo Configured child build
+          - id: child-step-fail
+            type: run-command
+            name: Failing child test
+            properties:
+              command: exit 7
+      - id: child-finally
+        type: finally
+        name: Clean up child workspace
+        children:
+          - id: child-cleanup
+            type: run-command
+            name: Record child cleanup
+            properties:
+              command: echo Child cleanup finished

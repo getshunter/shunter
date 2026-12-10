@@ -1,0 +1,30 @@
+variables:
+  - name: CMakeExe
+    value: cmake
+  - name: Configuration
+    value: Debug
+flows:
+  - id: build
+    name: build
+    tasks:
+      - id: configure-one
+        type: run-command
+        properties:
+          command: '"${CMakeExe}" -S "${FlowbookDir}/parallel-component" -B "${FlowbookDir}/../build/parallel-sample/one"'
+      - id: configure-two
+        type: run-command
+        properties:
+          command: '"${CMakeExe}" -S "${FlowbookDir}/parallel-component" -B "${FlowbookDir}/../build/parallel-sample/two"'
+      - id: build-components
+        type: parallel
+        properties:
+          max-parallel: "2"
+        children:
+          - id: build-one
+            type: run-command
+            properties:
+              command: '"${CMakeExe}" --build "${FlowbookDir}/../build/parallel-sample/one" --config "${Configuration}"'
+          - id: build-two
+            type: run-command
+            properties:
+              command: '"${CMakeExe}" --build "${FlowbookDir}/../build/parallel-sample/two" --config "${Configuration}"'

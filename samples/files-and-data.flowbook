@@ -1,0 +1,222 @@
+# Offline default Flow. It writes under build/samples/files-and-data and does not use Python or the network.
+# Git status is read-only and uses the repository that contains this file.
+# The download Flow is separate and needs network access:
+#   shunt samples/files-and-data.flowbook --flow download --ci none --no-html-log
+variables:
+  - group: "Sample"
+    values:
+      - name: "RelativeOutput"
+        value: "../build/samples/files-and-data"
+      - name: "RelativeNote"
+        value: "left/readme.txt"
+flows:
+  - id: "package"
+    name: "Files and data"
+    description: "Create files, compare them, hash them, archive them, and read repository state."
+    tasks:
+      - id: "prepare"
+        type: run-flow
+        name: "Resolve the output directory"
+        properties:
+          flow: "prepare"
+      - id: "make-left"
+        type: create-directory
+        name: "Create left directory"
+        properties:
+          directory: "${OutputDirectory}/left"
+      - id: "write-note"
+        type: create-text-file
+        name: "Write readme"
+        properties:
+          file-path: "${OutputDirectory}/left/readme.txt"
+          file-contents: "sample line"
+      - id: "write-meta"
+        type: create-text-file
+        name: "Write metadata"
+        properties:
+          file-path: "${OutputDirectory}/left/meta.json"
+          file-contents: "{\"name\":\"sample\",\"ok\":true}"
+      - id: "write-note-copy"
+        type: create-text-file
+        name: "Write readme copy"
+        properties:
+          file-path: "${OutputDirectory}/right/readme.txt"
+          file-contents: "sample line"
+      - id: "write-meta-copy"
+        type: create-text-file
+        name: "Write metadata copy"
+        properties:
+          file-path: "${OutputDirectory}/right/meta.json"
+          file-contents: "{\"name\":\"sample\",\"ok\":true}"
+      - id: "compare-trees"
+        type: compare-directories
+        name: "Compare the two directories"
+        properties:
+          left-directory: "${OutputDirectory}/left"
+          right-directory: "${OutputDirectory}/right"
+      - id: "compare-json"
+        type: compare-data
+        name: "Compare the metadata files"
+        properties:
+          left-file: "${OutputDirectory}/left/meta.json"
+          right-file: "${OutputDirectory}/right/meta.json"
+      - id: "build-note-path"
+        type: construct-path
+        name: "Build the readme path"
+        properties:
+          input-var: "RelativeNote"
+          output-var: "NotePath"
+          expand-relative-to-base-path: "${OutputDirectory}"
+          make-canonical-path: "true"
+      - id: "note-name"
+        type: get-path-component
+        name: "Read the file name"
+        properties:
+          input-var: "NotePath"
+          output-var: "NoteName"
+          component: "FileName"
+      - id: "require-name"
+        type: fail-if
+        name: "Require readme.txt"
+        properties:
+          mode: "Compare"
+          message: "Get Path Component did not return readme.txt."
+          left: "${NoteName}"
+          operator: "NotEquals"
+          right: "readme.txt"
+      - id: "note-metadata"
+        type: read-file-metadata
+        name: "Read readme metadata"
+        properties:
+          file-path: "${NotePath}"
+          output-variable: "NoteMetadata"
+      - id: "note-hash"
+        type: calculate-file-hash
+        name: "Hash the readme"
+        properties:
+          file-path: "${NotePath}"
+          output-variable: "NoteHash"
+      - id: "checksums"
+        type: write-checksums
+        name: "Write checksums"
+        properties:
+          pattern: "**/*"
+          base-directory: "${OutputDirectory}/left"
+          destination: "${OutputDirectory}/checksums.sha256"
+          overwrite: "true"
+      - id: "verify-checksums"
+        type: verify-checksums
+        name: "Verify checksums"
+        properties:
+          checksum-file: "${OutputDirectory}/checksums.sha256"
+          base-directory: "${OutputDirectory}/left"
+      - id: "manifest"
+        type: create-directory-manifest
+        name: "Write directory manifest"
+        properties:
+          source-directory: "${OutputDirectory}/left"
+          manifest-file: "${OutputDirectory}/manifest.json"
+          overwrite: "true"
+      - id: "verify-manifest"
+        type: verify-directory-manifest
+        name: "Verify directory manifest"
+        properties:
+          source-directory: "${OutputDirectory}/left"
+          manifest-file: "${OutputDirectory}/manifest.json"
+      - id: "configurations"
+        type: for-each
+        name: "Write one file per configuration"
+        properties:
+          items: |-
+            debug
+            release
+          index-variable: "ConfigurationIndex"
+        children:
+          - id: "write-configuration"
+            type: write-data-value
+            name: "Write configuration file"
+            properties:
+              file-path: "${OutputDirectory}/builds/${Item}/build.json"
+              value: "{\"configuration\":\"${Item}\",\"index\":${ConfigurationIndex},\"status\":\"passed\"}"
+              value-type: "Json"
+      - id: "read-configuration"
+        type: read-data-value
+        name: "Read the release configuration"
+        properties:
+          file-path: "${OutputDirectory}/builds/release/build.json"
+          path: "configuration"
+          output-variable: "LastConfiguration"
+      - id: "scratch"
+        type: temporary-directory
+        name: "Use a temporary directory"
+        properties:
+          output-variable: "Scratch"
+        children:
+          - id: "scratch-file"
+            type: create-text-file
+            name: "Write a scratch file"
+            properties:
+              file-path: "${Scratch}/scratch.txt"
+              file-contents: "removed when the temporary directory task finishes"
+          - id: "scratch-exists"
+            type: check-file-directory
+            name: "Check the scratch file"
+            properties:
+              path: "${Scratch}/scratch.txt"
+              kind: "File"
+      - id: "repository"
+        type: git-command
+        name: "Git status"
+        properties:
+          operation: "Other"
+          local-repo: "${RepoRoot}"
+          extra-options: "status --short"
+      - id: "archive"
+        type: create-archive
+        name: "Archive the left directory"
+        properties:
+          source: "${OutputDirectory}/left/**"
+          destination: "${OutputDirectory}/package.zip"
+          overwrite: "true"
+      - id: "extract"
+        type: extract-archive
+        name: "Extract the archive"
+        properties:
+          archive-path: "${OutputDirectory}/package.zip"
+          destination: "${OutputDirectory}/restored"
+          overwrite: "true"
+      - id: "publish"
+        type: publish-artifact
+        name: "Publish the archive"
+        properties:
+          name: "files-and-data-package"
+          source: "${OutputDirectory}/package.zip"
+  - id: "prepare"
+    name: "Prepare output"
+    description: "Resolves the output directory to a canonical path. Checksums reject a pattern whose base still contains '..'."
+    tasks:
+      - id: "resolve-output"
+        type: construct-path
+        name: "Resolve output directory"
+        properties:
+          input-var: "RelativeOutput"
+          output-var: "OutputDirectory"
+          expand-relative-to-base-path: "${FlowbookDir}"
+          make-canonical-path: "true"
+  - id: "download"
+    name: "Download"
+    description: "Optional HTTP download. Not part of the default offline run."
+    tasks:
+      - id: "prepare"
+        type: run-flow
+        name: "Resolve the output directory"
+        properties:
+          flow: "prepare"
+      - id: "download-example"
+        type: download-file
+        name: "Download example.com"
+        properties:
+          url: "https://example.com/"
+          destination: "${OutputDirectory}/example.html"
+          timeout-seconds: 30
+          retry-count: 1
