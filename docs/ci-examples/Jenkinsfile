@@ -3,7 +3,7 @@ pipeline {
   agent { label 'linux' }
   environment { SHUNTER_REPOSITORY = 'getshunter/shunter' }
   stages {
-    stage('Shunter') { steps { sh 'set -eu\nmkdir -p .shunter\ncurl --fail --location --retry 3 --proto \'=https\' --tlsv1.2 \'https://raw.githubusercontent.com/getshunter/shunter-action/main/install.sh\' -o .shunter/install.sh\nrunner="$(sh .shunter/install.sh \'0.4.0.1396\')"\n"$runner" \'tinyxml2.flowbook\' --flow \'test\' --html-log .shunter/Shunter-run-log.html --ci jenkins' } }
+    stage('Shunter') { steps { sh 'set -eu\nmkdir -p .shunter\ncurl --fail --location --retry 3 --proto \'=https\' --tlsv1.2 \'https://raw.githubusercontent.com/getshunter/shunter-action/main/install.sh\' -o .shunter/install.sh\nrunner="$(sh .shunter/install.sh \'0.4.0.1405\')"\n"$runner" \'tinyxml2.flowbook\' --flow \'test\' --html-log .shunter/Shunter-run-log.html --ci jenkins' } }
   }
   post {
     always {

@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0.1405 (2026-12-11)
+
+### Desktop debugger
+
+- Redesigned the **Variables** tab with labeled toolbar buttons, live filtering (`Ctrl+F`), inline value editing, nested `/` groups and sub-groups, `Ctrl+Up`/`Ctrl+Down` reordering, and moved **Machine Settings** onto its own Inspector tab.
+- Upgraded the **Flows** tab with labeled toolbar buttons, nested `/` sections, a **Run** action on each Flow's context menu, and multi-flow selection to run selected Flows in Flowbook order or selection order.
+- Refreshed the **Debug** and **Watch** tabs with themed badge icons, live filtering (`Ctrl+F`), copy/remove shortcuts, a non-editable **Add Watch** variable picker, and full recursive expansion of `${...}` variables and `$settings{...}` machine settings in **Watch** (while keeping sensitive values masked).
+- Added a joined **Flat** toggle beside **Failed only** in the Execution Log to view only leaf failed tasks without parent containers, along with a **Show in Hierarchy** context menu action and renamed the task menu's **Reveal in Log** to **Show in Execution Log**.
+- Upgraded the Inspector run indicator into a live **Run Status Card** showing an animated running indicator, root Flow name, start time, live elapsed duration, active task name, and clickable failure and warning count pills.
 
 ## 0.4.0.1391 (2026-12-10)
 ### Maintenance

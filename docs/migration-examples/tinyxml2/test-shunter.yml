@@ -35,7 +35,7 @@ jobs:
       - name: Run the TinyXML2 Flowbook
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.4.0.1396' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.4.0.1405' }}
           file: tinyxml2.flowbook
           flow: test
           variables: |
