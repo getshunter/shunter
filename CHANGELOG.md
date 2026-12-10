@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.4.0.1391 (2026-12-10)
+## Unreleased
 
+## 0.4.0.1391 (2026-12-10)
 ### Maintenance
 
 - Populate GitHub Release descriptions directly from the release's `CHANGELOG.md` section and improve release packaging and publication diagnostics.
