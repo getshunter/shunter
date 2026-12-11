@@ -3,7 +3,7 @@ image: Visual Studio 2022
 build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
-      $version = '0.4.0.1405'
+      $version = '0.4.0.1409'
       $runner = & "$env:APPVEYOR_BUILD_FOLDER/install-shunter.ps1" -Version $version
       & $runner '.github/flowbooks/windows-build.flowbook' --html-log .shunter/report.html --ci appveyor
       if ($LASTEXITCODE -ne 0) { throw "Shunt failed with exit code $LASTEXITCODE" }

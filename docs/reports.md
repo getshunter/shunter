@@ -47,6 +47,69 @@ Desktop runs keep their reports automatically in execution history.
 
 In GitHub Actions, `getshunter/shunter-action@v1` uploads the HTML report as a single unarchived artifact (`archive: false`) and adds a **Shunter report** link directly to the Markdown job summary — even when the Flow fails. See [Running in CI](ci.md) for GitHub Actions and other provider report locations.
 
+## Custom styling and branding
+
+Organizations can customize the appearance and header branding of HTML reports while keeping every report a single, self-contained file.
+
+### Configuration and precedence
+
+Each branding setting can be configured independently. Precedence from highest to lowest is **CLI flag → environment variable → repository convention (`.shunter/`)**:
+
+| Setting | CLI flag | Environment variable | `.shunter/report.yml` key |
+| --- | --- | --- | --- |
+| Custom CSS file | `--report-css <path>` | `SHUNTER_REPORT_CSS` | `css` (or standalone `.shunter/report.css`) |
+| Organization or project name | `--report-brand <name>` | `SHUNTER_REPORT_BRAND` | `brand` |
+| Header brand link (`http://` or `https://`) | `--report-brand-url <url>` | `SHUNTER_REPORT_BRAND_URL` | `url` |
+| Header logo (`.svg`, `.png`, `.jpg`, `.webp`, `.gif`) | `--report-logo <path>` | `SHUNTER_REPORT_LOGO` | `logo` |
+| Dark-theme header logo | `--report-logo-dark <path>` | `SHUNTER_REPORT_LOGO_DARK` | `logo-dark` |
+
+Place `.shunter/report.yml` at the repository root (or beside the Flowbook when not in a Git repository) so local CLI, Desktop, and CI runs share the same branding automatically:
+
+```yaml
+brand: Acme Corp
+url: https://acme.example/ci
+logo: logo-light.svg
+logo-dark: logo-dark.svg
+css: report.css
+```
+
+Paths in `.shunter/report.yml` are resolved relative to `.shunter/`. If you only need custom styles, a standalone `.shunter/report.css` file is picked up automatically without a `report.yml`. Logos are Base64-inlined as `<img>` data URIs (up to 512 KB) and custom CSS is inlined after the built-in stylesheet (up to 256 KB), so reports continue to work offline and in strict CI artifact sandboxes.
+
+### Theme CSS variables
+
+Built-in light (`:root`) and dark (`[data-theme="dark"]`) styles use CSS custom properties, so most brand themes only need variable overrides:
+
+```css
+:root {
+  --bg: #f8f9fc;
+  --surface: #ffffff;
+  --soft: #eef1f7;
+  --text: #18202c;
+  --muted: #5c6778;
+  --line: #d6dde8;
+  --green: #1558d6;
+  --green-bg: #e7f0ff;
+  --accent: #1558d6;
+  --active-bg: #18202c;
+  --active-border: #18202c;
+}
+
+[data-theme="dark"] {
+  --bg: #10151f;
+  --surface: #171e2c;
+  --soft: #20293b;
+  --text: #e6ecf7;
+  --muted: #98a5bc;
+  --line: #2d384d;
+  --green: #78a9ff;
+  --green-bg: #1b2c4a;
+  --accent: #78a9ff;
+  --active-bg: #1b2c4a;
+  --active-text: #78a9ff;
+  --active-border: #4c82e6;
+}
+```
+
 ## Machine-readable sidecars
 
 Alongside the `.html` report, `shunt` writes companion files sharing the same stem:

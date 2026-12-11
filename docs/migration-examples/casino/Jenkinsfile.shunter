@@ -5,7 +5,7 @@ pipeline {
             steps {
                 sh '''
                     curl --fail --location --retry 3 --proto '=https' --tlsv1.2 'https://raw.githubusercontent.com/getshunter/shunter-action/main/install.sh' -o .shunter/install.sh
-                    runner="$(sh .shunter/install.sh '0.4.0.1405')"
+                    runner="$(sh .shunter/install.sh '0.4.0.1409')"
                     "$runner" casino.flowbook --flow build --ci jenkins --html-log ".shunter/$BUILD_NUMBER/report.html"
                 '''
             }

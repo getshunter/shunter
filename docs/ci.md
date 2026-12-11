@@ -23,7 +23,7 @@ jobs:
       - name: Run Flowbook
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.4.0.1405' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.4.0.1409' }}
           file: build.flowbook
           flow: Build
 ```
@@ -66,7 +66,7 @@ The templates do not make Shunter a replacement for the CI provider. Review gene
 
 1. Choose the closest [migration gallery example](migration-examples/README.md) and copy its structure and style. When migrating an existing workflow, mirror its runner images, matrix, action versions, and triggers rather than copying placeholder values from these examples.
 2. Validate and run locally first. For local migration runs, write reports to `--html-log .shunter/report.html` and direct test-runner JUnit output under `.shunter/`, then remove generated outputs before committing.
-3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.4.0.1405` (or another published exact release) and push a branch.
+3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.4.0.1409` (or another published exact release) and push a branch.
 4. Open the report at your provider's report location:
    - **GitHub Actions**: Open the workflow run summary and click the **Shunter report** link (or download the unarchived HTML artifact).
    - **GitLab CI**: Open the job's **Artifacts** browser or exposed report link.
@@ -79,7 +79,7 @@ A migration is not finished until the wrapper exists alongside the original CI. 
 
 ## AppVeyor wrapper template
 
-`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.4.0.1405`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
+`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.4.0.1409`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
 
 ```yaml
 version: 1.0.{build}
@@ -88,7 +88,7 @@ build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
       New-Item -ItemType Directory -Force .shunter | Out-Null
-      $version = '0.4.0.1405'
+      $version = '0.4.0.1409'
       $asset = "shunt-$version-windows-x64.zip"
       $url = "https://github.com/getshunter/shunter/releases/download/v$version/$asset"
       Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ".shunter/$asset"

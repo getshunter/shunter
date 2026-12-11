@@ -1,7 +1,14 @@
 # Changelog
 
-## 0.4.0.1405 (2026-12-11)
+## 0.4.0.1409 (2026-12-11)
 
+### Reports
+
+- Added custom branding and styling for self-contained HTML reports, supporting custom CSS, organization or project brand names, optional `http(s)` brand links, and light/dark Base64-inlined header logos.
+- Configurable via CLI flags (`--report-css`, `--report-brand`, `--report-brand-url`, `--report-logo`, `--report-logo-dark`), `SHUNTER_REPORT_*` environment variables, or automatic repository-level `.shunter/report.yml` and `.shunter/report.css` files shared across CLI, Desktop, and CI runs.
+- Linked the default HTML report header and footer to the Shunter website (`https://getshunter.github.io/`).
+
+## 0.4.0.1405 (2026-12-11)
 ### Desktop debugger
 
 - Redesigned the **Variables** tab with labeled toolbar buttons, live filtering (`Ctrl+F`), inline value editing, nested `/` groups and sub-groups, `Ctrl+Up`/`Ctrl+Down` reordering, and moved **Machine Settings** onto its own Inspector tab.

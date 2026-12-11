@@ -38,6 +38,11 @@ See [machine settings](machine-settings.md) for settings file selection, default
 | `--html-log <path>` | Set the HTML report path. Its `.json`, `.md`, and `.junit` sidecars use the same stem. The path must not overwrite the Flowbook. |
 | `--no-html-log` | Disable the automatic report bundle and native CI publication. |
 | `--no-platform-info` | Omit the machine inventory from the HTML report. |
+| `--report-css <path>` | Inline a custom CSS file into the HTML report (overrides `SHUNTER_REPORT_CSS` and `.shunter/report.yml` / `.shunter/report.css`). |
+| `--report-brand <name>` | Set a custom organization or project name in the HTML report header and page title. |
+| `--report-brand-url <url>` | Link the custom brand header to an `http://` or `https://` URL. |
+| `--report-logo <path>` | Inline a custom header logo image (`.svg`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`). |
+| `--report-logo-dark <path>` | Inline an alternate header logo image used when the report is in Dark theme. |
 | `--fail-on-ignored-failures` | Return a failed run if any task failure was ignored with `on-failure: ContinueAndIgnore`. |
 | `--break <target>` | Add a breakpoint. Repeatable; targets can be task IDs, task paths, or `flow-id:task-id-or-path`. |
 | `--break-on-failure` | Pause after a stopping task failure. |
@@ -77,6 +82,11 @@ These variables configure runner behavior. Other operating-system variables rema
 | `SHUNTER_DEBUG_BREAK_ON_FAILURE` | Enables pause-on-failure with `1`, `true`, `yes`, or `on`; disables it with `0`, `false`, `no`, or `off`. |
 | `SHUNTER_DEBUG_PAUSE_TIMEOUT` | Default debug pause timeout in minutes, or seconds/minutes with `Ns` or `Nm` suffix. |
 | `SHUNTER_REPORT_URL` | Default report link used by `publish-summary`. |
+| `SHUNTER_REPORT_CSS` | Default custom CSS path for HTML reports (overridden by `--report-css`). |
+| `SHUNTER_REPORT_BRAND` | Default custom organization or project name for HTML reports (overridden by `--report-brand`). |
+| `SHUNTER_REPORT_BRAND_URL` | Default `http://` or `https://` brand link for HTML reports (overridden by `--report-brand-url`). |
+| `SHUNTER_REPORT_LOGO` | Default custom header logo path for HTML reports (overridden by `--report-logo`). |
+| `SHUNTER_REPORT_LOGO_DARK` | Default dark-theme header logo path for HTML reports (overridden by `--report-logo-dark`). |
 | `SHUNTER_ARTIFACTS_URL` | Artifact link added to a published summary. |
 | `SHUNTER_TEST_RESULTS_URL` | Test-results link added to a published summary. |
 | `SHUNTER_PYTHON` | Optional path to the Python interpreter for Python tasks and conditions. |
@@ -114,7 +124,7 @@ shunt --version
 shunt --help
 shunt validate samples/basic.flowbook
 shunt run samples/cmake-starter/build.flowbook --var Configuration=Release
-shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.4.0.1405 --output .github/workflows/shunter.yml
+shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.4.0.1409 --output .github/workflows/shunter.yml
 ```
 
 See [Quick start](quick-start.md) for the first desktop and headless run.
