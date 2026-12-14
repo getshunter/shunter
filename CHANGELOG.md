@@ -1,7 +1,19 @@
 # Changelog
 
-## 0.4.0.1409 (2026-12-11)
+## 0.9.0.1413 (2026-12-15)
 
+### Desktop app
+
+- Replaced silent auto-save when closing modified Flowbooks or exiting Shunter with **Save / Discard / Cancel** prompts (plus **Save All / Discard All** when multiple Flowbooks have unsaved changes).
+- Choosing **Save** on an untitled Flowbook now opens **Save As** instead of auto-creating `Untitled.flowbook`, and pending Inspector edits are committed before checking for unsaved changes.
+
+### CI integration and runner
+
+- Emit provider-native collapsible task log groups in `shunt` console output for GitHub Actions, Azure DevOps, and GitLab CI.
+- Disable automatic ANSI color on Jenkins and Bamboo where escape codes are not rendered by default, and flush `stdout` on task lifecycle boundaries for live CI log streaming.
+- Filter CI error annotations to leaf failed tasks (including exit code and failure detail), avoid printing duplicate raw Markdown summaries to `stdout` when no native summary channel exists, and show retry backoff delays cleanly in console output.
+
+## 0.4.0.1409 (2026-12-11)
 ### Reports
 
 - Added custom branding and styling for self-contained HTML reports, supporting custom CSS, organization or project brand names, optional `http(s)` brand links, and light/dark Base64-inlined header logos.
