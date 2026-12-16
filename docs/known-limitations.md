@@ -16,5 +16,5 @@
 
 ## CI providers
 
-- **Provider validation:** The public GitHub Action is validated end to end. GitLab and Azure provider templates are experimental and live validation is pending. Jenkins is experimental (some live scenarios are validated, while full C++ coverage and plugin-specific behavior are untested). Bamboo has local generation and runner smoke checks only. Validate generated wrappers in a disposable project before relying on them.
+- **Provider validation:** GitHub Actions (including the public Action), GitLab CI, Azure Pipelines, and Jenkins have live Windows and Linux integration and generated-wrapper validation in dedicated test repositories (Jenkins is validated against a local Docker controller with the HTML Publisher and JUnit plugins; self-hosted plugin versions and CSP settings can still vary). Bamboo has local generation and runner smoke checks only. Validate generated wrappers in a disposable project before relying on them.
 - **Jenkins HTML viewing:** Depends on the HTML Publisher plugin and compatible Content Security Policy settings. Use the downloaded HTML report if Jenkins blocks inline report resources.

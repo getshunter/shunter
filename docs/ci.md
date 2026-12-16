@@ -23,7 +23,7 @@ jobs:
       - name: Run Flowbook
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.9.0.1413' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.9.0.1437' }}
           file: build.flowbook
           flow: Build
 ```
@@ -54,10 +54,10 @@ The Shunter run page shows the final result, duration, task and Flow outline, te
 
 | Provider | What the generated setup does | Validation status |
 | --- | --- | --- |
-| GitHub Actions | The public Action installs and caches the runner, uploads the HTML report and declared artifacts, and writes a job summary with links. | Action validated on hosted runners; gallery wrapper is generated locally, not live-tested. |
-| GitLab CI | Generated wrapper installs and runs `shunt`, collects reports and artifacts, and exposes a report link. | Generated locally; experimental, live provider validation pending. |
-| Azure Pipelines | Generated wrapper installs and runs `shunt`, uploads reports, and writes native summary and failure annotations. | Generated locally; experimental, live provider validation pending. |
-| Jenkins | Generated Pipeline archives reports, supports optional HTML Publisher, and collects JUnit. | Generated locally; plugin behavior and live validation for these examples are pending. |
+| GitHub Actions | The public Action installs and caches the runner, uploads the HTML report and declared artifacts, and writes a job summary with links. | Public Action and generated wrappers validated live on Windows and Linux. |
+| GitLab CI | Generated wrapper installs and runs `shunt`, collects reports and artifacts, and exposes a report link. | Integration and generated wrappers validated live on Windows and Linux. |
+| Azure Pipelines | Generated wrapper installs and runs `shunt`, uploads reports, and writes native summary and failure annotations. | Integration and generated wrappers validated live on Windows and Linux. |
+| Jenkins | Generated Pipeline archives reports, supports optional HTML Publisher, and collects JUnit. | Integration and generated wrappers validated live on Windows and Linux (local Docker controller with HTML Publisher and JUnit plugins). |
 | Bamboo | Generated Specs run the runner and collect report artifacts. | Generated locally; live Bamboo validation is pending. |
 
 The templates do not make Shunter a replacement for the CI provider. Review generated configuration before committing it, then verify it in a disposable project. See [known limitations](known-limitations.md) for additional context.
@@ -66,7 +66,7 @@ The templates do not make Shunter a replacement for the CI provider. Review gene
 
 1. Choose the closest [migration gallery example](migration-examples/README.md) and copy its structure and style. When migrating an existing workflow, mirror its runner images, matrix, action versions, and triggers rather than copying placeholder values from these examples.
 2. Validate and run locally first. For local migration runs, write reports to `--html-log .shunter/report.html` and direct test-runner JUnit output under `.shunter/`, then remove generated outputs before committing.
-3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.9.0.1413` (or another published exact release) and push a branch.
+3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.9.0.1437` (or another published exact release) and push a branch.
 4. Open the report at your provider's report location:
    - **GitHub Actions**: Open the workflow run summary and click the **Shunter report** link (or download the unarchived HTML artifact).
    - **GitLab CI**: Open the job's **Artifacts** browser or exposed report link.
@@ -79,7 +79,7 @@ A migration is not finished until the wrapper exists alongside the original CI. 
 
 ## AppVeyor wrapper template
 
-`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.9.0.1413`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
+`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.9.0.1437`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
 
 ```yaml
 version: 1.0.{build}
@@ -88,7 +88,7 @@ build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
       New-Item -ItemType Directory -Force .shunter | Out-Null
-      $version = '0.9.0.1413'
+      $version = '0.9.0.1437'
       $asset = "shunt-$version-windows-x64.zip"
       $url = "https://github.com/getshunter/shunter/releases/download/v$version/$asset"
       Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ".shunter/$asset"

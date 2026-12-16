@@ -1,7 +1,20 @@
 # Changelog
 
-## 0.9.0.1413 (2026-12-15)
+## 0.9.0.1437 (2026-12-16)
 
+### Desktop app
+
+- Added an **Environment** tab next to **Machine Settings** in the Inspector for temporary session environment overrides without modifying Flowbooks or machine settings. Supports `Set`, `Prepend` (default for `PATH`), `Append`, and `Unset` modes, Flowbook-scoped (default) or session-wide scope, folder picking, `${...}` expansion with live previews, an inherited-variables toggle, and design-time preview integration.
+- Stopping a run now clears Flow editor execution status indicators while keeping the stopped run in the Execution Log and History, and added a **Clear Run Status** action to the **Run** menu, task outline context menu, and a contextual clear icon in the status column header.
+- Compacted Flow editor task indentation and collapsed the root disclosure gutter for flat Flows so top-level tasks align flush under the **Task** header while nested Flows keep disclosure arrows.
+- Refined the Flow editor breakpoint gutter and headers with a hollow red breakpoint header icon and tooltip, hover previews on breakpoint cells and rows, and a muted red stop-sign octagon for the **On failure** header.
+
+### Runner and CI integration
+
+- Applied temporary session environment overrides consistently across child processes, Python scripting, sensitive-value redaction, and task execution metadata.
+- Updated CI documentation to reflect live Windows and Linux validation for GitHub Actions, GitLab CI, Azure Pipelines, and Jenkins integrations and generated wrappers.
+
+## 0.9.0.1413 (2026-12-15)
 ### Desktop app
 
 - Replaced silent auto-save when closing modified Flowbooks or exiting Shunter with **Save / Discard / Cancel** prompts (plus **Save All / Discard All** when multiple Flowbooks have unsaved changes).
