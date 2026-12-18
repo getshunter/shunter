@@ -124,7 +124,7 @@ shunt --version
 shunt --help
 shunt validate samples/basic.flowbook
 shunt run samples/cmake-starter/build.flowbook --var Configuration=Release
-shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.9.0.1437 --output .github/workflows/shunter.yml
+shunt ci-setup github samples/cmake-starter/build.flowbook --runner-version 0.9.0.1447 --output .github/workflows/shunter.yml
 ```
 
 See [Quick start](quick-start.md) for the first desktop and headless run.

@@ -1,7 +1,18 @@
 # Changelog
 
-## 0.9.0.1437 (2026-12-16)
+## 0.9.0.1447 (2026-12-19)
 
+### Desktop app
+
+- Pressing `F10` or `F11` while idle now starts debugging from the top of the active Flow (pausing before the first executable task) and continues as **Step Over** / **Step Into** once running.
+- Rebound **Run Selected Task(s)** to `Ctrl+Enter` across the toolbar, **Run** menu, and task context menu while preserving `Ctrl+Enter` newline insertion in the search/replace panel.
+- Defaulted the **Open Flowbook** dialog to the bundled samples folder when no previous folder is remembered or the remembered folder no longer exists.
+
+### Reports
+
+- Colored the **Slowest tasks** bars in HTML run reports by task status (failed, warning, and skipped) to match the timing waterfall.
+
+## 0.9.0.1437 (2026-12-17)
 ### Desktop app
 
 - Added an **Environment** tab next to **Machine Settings** in the Inspector for temporary session environment overrides without modifying Flowbooks or machine settings. Supports `Set`, `Prepend` (default for `PATH`), `Append`, and `Unset` modes, Flowbook-scoped (default) or session-wide scope, folder picking, `${...}` expansion with live previews, an inherited-variables toggle, and design-time preview integration.

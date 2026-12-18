@@ -14,7 +14,7 @@ The GitHub Action downloads an exact-version runner ZIP or tarball and its check
 
 ## Pauses and debugging
 
-`--break`, `--break-on-failure` and `--pause-timeout` are runner options and work in local or headless CI runs. A CI pause emits a console notice and waits for the configured timeout; the job remains occupied and the provider's job timeout still applies. The runner resumes after the pause timeout; Ctrl+C cancels. There is no desktop attach to a CI run and no relay in this preview.
+`--break`, `--break-on-failure` and `--pause-timeout` are runner options and work in local or headless CI runs. A CI pause emits a console notice and waits for the configured timeout; the job remains occupied and the provider's job timeout still applies. The runner resumes after the pause timeout; Ctrl+C cancels. There is no desktop attach to a CI run and no relay in the current release.
 
 ## Sensitive data
 
@@ -26,7 +26,7 @@ An HTML report can be shared as a portable file. It may contain task names, outp
 
 ## Installation privilege
 
-The Windows installer installs under `%LOCALAPPDATA%\Programs\Shunter` for the current user, creates shortcuts, and registers the `.flowbook` file association for that user. The Linux AppImage runs as the invoking user. Neither package is signed in the first preview.
+The Windows installer installs under `%LOCALAPPDATA%\Programs\Shunter` for the current user, creates shortcuts, and registers the `.flowbook` file association for that user. The Linux AppImage runs as the invoking user. Neither package is currently signed.
 
 ## Bundled components and network
 

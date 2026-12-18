@@ -96,4 +96,4 @@ Set a Flow's `working-directory` to `${FlowbookDir}` when its tasks should start
 
 ## Compatibility policy
 
-Preview: the Flowbook format may change between preview releases; breaking changes will be listed in CHANGELOG.md.
+Pre-1.0 format: the Flowbook format may change between 0.x releases; breaking changes are listed in CHANGELOG.md.

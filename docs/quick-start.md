@@ -4,7 +4,7 @@ Install Shunter, try the bundled debugger sample, then step through its first ru
 
 ## 1. Install and launch
 
-Get the Windows installer or Linux AppImage from the [download page](https://getshunter.github.io/download/). The preview does not currently have a macOS build.
+Get the Windows installer or Linux AppImage from the [download page](https://getshunter.github.io/download/). Shunter does not currently have a macOS build.
 
 On Windows, run the installer and leave **Launch Shunter** selected on its final page. The unsigned installer may trigger SmartScreen. If you trust the release, select **More info**, then **Run anyway**. A managed device may block unsigned software.
 
@@ -23,7 +23,7 @@ On the welcome panel, choose **Try a sample**. Shunter copies the bundled sample
 
 ## 3. Start debugging
 
-Turn off **Settings > Execution > Retain variable values after runs** so each run starts from the sample defaults. Choose **Run > Start Debugging**. Shunter pauses before the first task and shows `Greeting`, `Item`, `ItemIndex` and `FlowId` in Watch.
+Choose **Run > Start Debugging**. Shunter pauses before the first task and shows `Greeting`, `Item`, `ItemIndex` and `FlowId` in Watch.
 
 Choose **Step Over** (F10), then **Step Into** (F11) to enter the loop and nested Flowbook call. Watch `Greeting` change, then choose **Continue** (F5) to finish.
 

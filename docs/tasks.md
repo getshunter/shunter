@@ -1,6 +1,6 @@
 # Task reference
 
-Task types are declared by the generated [Flowbook schema](../schema/flowbook.schema.json). This table lists each type available in the preview with its main task-specific properties. Put all task settings, including applicable common properties such as `enabled`, `on-failure`, `environment`, `timeout-seconds`, and retry settings, inside the task's `properties` mapping. Set `on-failure: ContinueAndFail` on independent checks to let later tasks run while keeping the overall run failed, or `on-failure: ContinueAndIgnore` to continue without failing the run. The schema is authoritative for valid fields and value types.
+Task types are declared by the generated [Flowbook schema](../schema/flowbook.schema.json). This table lists each supported task type with its main task-specific properties. Put all task settings, including applicable common properties such as `enabled`, `on-failure`, `environment`, `timeout-seconds`, and retry settings, inside the task's `properties` mapping. Set `on-failure: ContinueAndFail` on independent checks to let later tasks run while keeping the overall run failed, or `on-failure: ContinueAndIgnore` to continue without failing the run. The schema is authoritative for valid fields and value types.
 
 <!-- tasks-table:start -->
 | Type | What it does | Properties |

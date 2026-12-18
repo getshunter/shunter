@@ -2,14 +2,14 @@
 
 ## Platforms and packaging
 
-- **Platform support:** The desktop preview and standalone runner are provided for Windows x64 and Linux x64. There is no macOS build. Release validation targets Windows Server 2022 and Ubuntu 24.04 or newer.
+- **Platform support:** The desktop app and standalone runner are provided for Windows x64 and Linux x64. There is no macOS build. Release validation targets Windows Server 2022 and Ubuntu 24.04 or newer.
 - **Linux desktop requirements:** The AppImage is built on Ubuntu 24.04; its exact minimum glibc version has not been measured. The standalone Linux runner supports Ubuntu 24.04 or newer (glibc 2.38 or newer) on x86-64; Alpine/musl and ARM packages are not provided.
-- **Unsigned preview:** Windows SmartScreen may warn, and managed devices may block installation. Use **More info** → **Run anyway** only if you trust the release. Every downloadable package has a SHA-256 sidecar, but checksums do not authenticate the publisher.
-- **No license file:** The first desktop preview has no license file or license reminder. Personal, open-source, and evaluation use are free; commercial desktop use is through pilots.
+- **Unsigned binaries:** Current releases are unsigned, so Windows SmartScreen may warn and managed devices may block installation. Use **More info** → **Run anyway** only if you trust the release. Every downloadable package has a SHA-256 sidecar, but checksums do not authenticate the publisher.
+- **No license file:** The current desktop release has no license file or license reminder. Personal, open-source, and evaluation use are free; commercial desktop use is through pilots.
 
 ## Execution and debugging
 
-- **Preview format:** The Flowbook format may change between preview releases. Check the release notes before upgrading a project that depends on a preview version.
+- **Pre-1.0 format:** The Flowbook format may change between 0.x releases. Check the release notes before upgrading a project.
 - **Workflow permissions:** Shunter does not sandbox commands or scripts. A Flowbook runs with the current user's or CI agent's normal file, process, and network permissions.
 - **No CI attach or relay:** Runner pause flags work headlessly in CI, but the job only prints a pause notice and waits until timeout or cancellation. Workaround: use CI logs and artifacts; desktop attach is planned for later.
 - **Parallel limits:** `max-parallel` accepts `0` through `64` (`0` uses the available CPU count). Children must be leaf tasks marked safe for `parallel`: no Python, structural/control-flow children, nested `parallel`, output variables, or artifact declarations. Breakpoints inside `parallel` are ignored; pause at the `parallel` header or run a child directly to debug it.
