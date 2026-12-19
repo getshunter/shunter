@@ -690,8 +690,71 @@ flows:
     properties:
       pattern: example
       items-variable: example
+      range-start: example
+      range-end: example
+      range-step: example
+      file-path: example
+      regex-pattern: example
       item-variable: example
       items-source: List
+```
+
+#### `while`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: while
+    properties:
+      condition: example
+```
+
+#### `repeat-until`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: repeat-until
+    properties:
+      condition: example
+```
+
+#### `break`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: loop
+    type: for-each
+    properties:
+      items: "a\nb"
+    children:
+    - id: example
+      type: break
+```
+
+#### `continue`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: loop
+    type: for-each
+    properties:
+      items: "a\nb"
+    children:
+    - id: example
+      type: continue
 ```
 
 #### `parallel`

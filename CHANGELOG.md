@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0.1466 (2026-12-20)
+### Desktop app
+
+- Added single-flow drag-and-drop task reordering in the Flow editor (`WorkflowEditor`).
+
+### Tasks and runner
+
+- Added **`While`**, **`Repeat Until`**, **`Break`**, and **`Continue`** loop control tasks, supporting both `Compare` and `Python` condition modes, scoped loop index variables, and configurable `max-iterations` guards.
+- Expanded **`For Each`** with custom `delimiter` support and four new item sources—**`FileLines`** (with optional `comment-prefix`), **`Range`** (`range-start`, `range-end`, `range-step`), **`Data`** (JSON/YAML/TOML/INI via `data-path` and `value-variable`), and **`Regex`** (`regex-pattern`, `case-insensitive`, `capture-group`).
+
+### CI integration
+
+- Made `getshunter/shunter-action` matrix-safe by generating unique per-job project artifact bundle names so parallel matrix cells do not collide.
+- Replaced the hardcoded `Shunter unit tests` GitHub Check Run name with a project-neutral default (`Test results`, or `Test results (<artifact-name>)`) and added an optional `test-report-name` input.
+- Switched `shunter-action` on Windows to run `shunt` and summary publication under native `pwsh` instead of Git Bash, preventing `/usr/bin/link` from shadowing MSVC's `link.exe`.
+
 ## 0.9.0.1461 (2026-12-19)
 ### Desktop app
 

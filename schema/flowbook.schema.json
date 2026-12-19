@@ -389,6 +389,10 @@
             "download-file",
             "publish-artifact",
             "for-each",
+            "while",
+            "repeat-until",
+            "break",
+            "continue",
             "parallel",
             "calculate-file-hash",
             "write-checksums",
@@ -445,7 +449,11 @@
             "Extract a ZIP or tar.gz archive into an absent or empty directory. Overwrite replaces files one at a time and is not atomic for the whole directory.",
             "Download a file over HTTP or HTTPS. Header values are not shown in reports.",
             "Stage files beside the run report and publish using the CI provider when available.",
-            "Execute child tasks for every item. Item and index variables are scoped to the loop and restored afterwards.",
+            "Execute child tasks for every item. Item, value, and index variables are scoped to the loop and restored afterwards.",
+            "Repeat child tasks while the configured condition evaluates to true. Index variable is scoped to the loop and restored afterwards.",
+            "Execute child tasks at least once and repeat until the configured condition evaluates to true. Index variable is scoped to the loop and restored afterwards.",
+            "Exit the innermost enclosing loop (For Each, While, or Repeat Until).",
+            "Skip the rest of the current iteration and continue with the next iteration of the innermost enclosing loop.",
             "Run independent child tasks concurrently, with bounded concurrency.",
             "Stream a regular file through SHA-256 and store its lowercase hexadecimal digest in a variable.",
             "Write deterministic SHA-256 checksum entries for files selected by a glob.",
@@ -4910,8 +4918,12 @@
                         "type": "string",
                         "enum": [
                           "List",
+                          "Variable",
                           "Glob",
-                          "Variable"
+                          "FileLines",
+                          "Range",
+                          "Data",
+                          "Regex"
                         ]
                       },
                       {
@@ -4924,8 +4936,8 @@
                   },
                   "items": {
                     "type": "string",
-                    "description": "One item per line. Blank lines are ignored.",
-                    "markdownDescription": "One item per line. Blank lines are ignored."
+                    "description": "One item per line, or separated by Delimiter. Blank entries are ignored.",
+                    "markdownDescription": "One item per line, or separated by Delimiter. Blank entries are ignored."
                   },
                   "pattern": {
                     "type": "string",
@@ -4939,8 +4951,144 @@
                   },
                   "items-variable": {
                     "type": "string",
-                    "description": "Variable containing newline-separated items",
-                    "markdownDescription": "Variable containing newline-separated items"
+                    "description": "Variable containing newline- or delimiter-separated items.",
+                    "markdownDescription": "Variable containing newline- or delimiter-separated items."
+                  },
+                  "delimiter": {
+                    "type": "string",
+                    "description": "Optional custom delimiter (for example ; or ,). Empty splits on newlines. Non-empty delimiters auto-trim each item and ignore empty entries.",
+                    "markdownDescription": "Optional custom delimiter (for example ; or ,). Empty splits on newlines. Non-empty delimiters auto-trim each item and ignore empty entries."
+                  },
+                  "range-start": {
+                    "type": "string",
+                    "description": "Inclusive starting integer for the range",
+                    "markdownDescription": "Inclusive starting integer for the range"
+                  },
+                  "range-end": {
+                    "type": "string",
+                    "description": "Inclusive ending integer for the range",
+                    "markdownDescription": "Inclusive ending integer for the range"
+                  },
+                  "range-step": {
+                    "type": "string",
+                    "description": "Non-zero integer increment (negative values count down)",
+                    "markdownDescription": "Non-zero integer increment (negative values count down)"
+                  },
+                  "data-source": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "File",
+                          "Text"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Read data from a file or from expanded text/variable content.",
+                    "markdownDescription": "Read data from a file or from expanded text/variable content."
+                  },
+                  "data-file-path": {
+                    "type": "string",
+                    "description": "JSON, YAML, TOML, or INI file",
+                    "markdownDescription": "JSON, YAML, TOML, or INI file"
+                  },
+                  "data-text": {
+                    "type": "string",
+                    "description": "Inline or expanded variable text containing JSON, YAML, TOML, or INI data.",
+                    "markdownDescription": "Inline or expanded variable text containing JSON, YAML, TOML, or INI data."
+                  },
+                  "data-format": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Auto",
+                          "Json",
+                          "Yaml",
+                          "Toml",
+                          "Ini"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "File or text format. Auto uses the file extension for files, or detects JSON/YAML for text.",
+                    "markdownDescription": "File or text format. Auto uses the file extension for files, or detects JSON/YAML for text."
+                  },
+                  "data-path": {
+                    "type": "string",
+                    "description": "Path to the array or object to iterate. Empty reads the document root.",
+                    "markdownDescription": "Path to the array or object to iterate. Empty reads the document root."
+                  },
+                  "value-variable": {
+                    "type": "string",
+                    "description": "Optional scoped variable receiving the entry value when iterating a Data object (Item receives the key).",
+                    "markdownDescription": "Optional scoped variable receiving the entry value when iterating a Data object (Item receives the key)."
+                  },
+                  "file-path": {
+                    "type": "string",
+                    "description": "UTF-8 text file to read line by line",
+                    "markdownDescription": "UTF-8 text file to read line by line"
+                  },
+                  "comment-prefix": {
+                    "type": "string",
+                    "description": "Optional prefix (such as #) for comment lines to skip after leading whitespace.",
+                    "markdownDescription": "Optional prefix (such as #) for comment lines to skip after leading whitespace."
+                  },
+                  "regex-input": {
+                    "type": "string",
+                    "description": "Text or expanded variable content to search for regular-expression matches.",
+                    "markdownDescription": "Text or expanded variable content to search for regular-expression matches."
+                  },
+                  "regex-pattern": {
+                    "type": "string",
+                    "description": "ECMAScript regular expression to match",
+                    "markdownDescription": "ECMAScript regular expression to match"
+                  },
+                  "case-insensitive": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Match without ASCII case distinction",
+                    "markdownDescription": "Match without ASCII case distinction"
+                  },
+                  "capture-group": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "minimum": 0,
+                    "maximum": 64,
+                    "description": "Capture group index to emit (0 uses the full match).",
+                    "markdownDescription": "Capture group index to emit (0 uses the full match)."
                   },
                   "item-variable": {
                     "type": "string",
@@ -5037,8 +5185,653 @@
                         "items-variable"
                       ]
                     }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "Range"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "range"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "range-start"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "Range"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "range"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "range-end"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "Range"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "range"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "range-step"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "FileLines"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "filelines"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "file-path"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "Regex"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "items-source"
+                          ],
+                          "properties": {
+                            "items-source": {
+                              "const": "regex"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "regex-pattern"
+                      ]
+                    }
                   }
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "while"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  },
+                  "mode": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Python",
+                          "Compare"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Condition mode",
+                    "markdownDescription": "Condition mode"
+                  },
+                  "left": {
+                    "type": "string",
+                    "description": "Left value or path",
+                    "markdownDescription": "Left value or path"
+                  },
+                  "operator": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Equals",
+                          "NotEquals",
+                          "Contains",
+                          "NotContains",
+                          "Matches",
+                          "Exists",
+                          "NotExists",
+                          "Empty",
+                          "NotEmpty",
+                          "IsTrue",
+                          "IsFalse"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Comparison operator. Is true / Is false accept true, 1, yes, on and empty, false, 0, no, off (case-insensitive) and fail on other values.",
+                    "markdownDescription": "Comparison operator. Is true / Is false accept true, 1, yes, on and empty, false, 0, no, off (case-insensitive) and fail on other values."
+                  },
+                  "right": {
+                    "type": "string",
+                    "description": "Right value",
+                    "markdownDescription": "Right value"
+                  },
+                  "condition": {
+                    "type": "string",
+                    "description": "Python expression that determines whether the loop continues.",
+                    "markdownDescription": "Python expression that determines whether the loop continues."
+                  },
+                  "index-variable": {
+                    "type": "string",
+                    "description": "Optional scoped zero-based iteration index variable",
+                    "markdownDescription": "Optional scoped zero-based iteration index variable"
+                  },
+                  "max-iterations": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Maximum iterations before stopping (0 for unlimited).",
+                    "markdownDescription": "Maximum iterations before stopping (0 for unlimited)."
+                  },
+                  "fail-on-max-iterations": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Fail the loop if Max iterations is reached while the condition is still true.",
+                    "markdownDescription": "Fail the loop if Max iterations is reached while the condition is still true."
+                  },
+                  "continue-on-item-failure": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Continue with later iterations after an unhandled failure. The loop still fails.",
+                    "markdownDescription": "Continue with later iterations after an unhandled failure. The loop still fails."
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "mode"
+                          ],
+                          "properties": {
+                            "mode": {
+                              "const": "Python"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "mode"
+                          ],
+                          "properties": {
+                            "mode": {
+                              "const": "python"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "condition"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "repeat-until"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  },
+                  "mode": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Python",
+                          "Compare"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Condition mode",
+                    "markdownDescription": "Condition mode"
+                  },
+                  "left": {
+                    "type": "string",
+                    "description": "Left value or path",
+                    "markdownDescription": "Left value or path"
+                  },
+                  "operator": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Equals",
+                          "NotEquals",
+                          "Contains",
+                          "NotContains",
+                          "Matches",
+                          "Exists",
+                          "NotExists",
+                          "Empty",
+                          "NotEmpty",
+                          "IsTrue",
+                          "IsFalse"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Comparison operator. Is true / Is false accept true, 1, yes, on and empty, false, 0, no, off (case-insensitive) and fail on other values.",
+                    "markdownDescription": "Comparison operator. Is true / Is false accept true, 1, yes, on and empty, false, 0, no, off (case-insensitive) and fail on other values."
+                  },
+                  "right": {
+                    "type": "string",
+                    "description": "Right value",
+                    "markdownDescription": "Right value"
+                  },
+                  "condition": {
+                    "type": "string",
+                    "description": "Python expression that stops the loop when true.",
+                    "markdownDescription": "Python expression that stops the loop when true."
+                  },
+                  "index-variable": {
+                    "type": "string",
+                    "description": "Optional scoped zero-based iteration index variable",
+                    "markdownDescription": "Optional scoped zero-based iteration index variable"
+                  },
+                  "max-iterations": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Maximum iterations before stopping (0 for unlimited).",
+                    "markdownDescription": "Maximum iterations before stopping (0 for unlimited)."
+                  },
+                  "fail-on-max-iterations": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Fail the loop if Max iterations is reached before the stop condition becomes true.",
+                    "markdownDescription": "Fail the loop if Max iterations is reached before the stop condition becomes true."
+                  },
+                  "continue-on-item-failure": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Continue with later iterations after an unhandled failure. The loop still fails.",
+                    "markdownDescription": "Continue with later iterations after an unhandled failure. The loop still fails."
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "mode"
+                          ],
+                          "properties": {
+                            "mode": {
+                              "const": "Python"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "mode"
+                          ],
+                          "properties": {
+                            "mode": {
+                              "const": "python"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "condition"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "break"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "continue"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
               }
             }
           }

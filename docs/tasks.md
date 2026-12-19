@@ -36,7 +36,11 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `extract-archive` | Extract a ZIP or tar.gz archive into an absent or empty directory. Overwrite replaces files one at a time and is not atomic for the whole directory. | `archive-path`, `destination`, `format`, `overwrite` |
 | `download-file` | Download a file over HTTP or HTTPS. Header values are not shown in reports. | `url`, `destination`, `sha256`, `overwrite`, `headers` |
 | `publish-artifact` | Stage files beside the run report and publish using the CI provider when available. | `name`, `source`, `exclude`, `mode`, `required` |
-| `for-each` | Execute child tasks for every item. Item and index variables are scoped to the loop and restored afterwards. | `items-source`, `items`, `pattern`, `exclude`, `items-variable`, `item-variable`, `index-variable`, `continue-on-item-failure` |
+| `for-each` | Execute child tasks for every item. Item, value, and index variables are scoped to the loop and restored afterwards. | `items-source`, `items`, `pattern`, `exclude`, `items-variable`, `delimiter`, `range-start`, `range-end`, `range-step`, `data-source`, `data-file-path`, `data-text`, `data-format`, `data-path`, `value-variable`, `file-path`, `comment-prefix`, `regex-input`, `regex-pattern`, `case-insensitive`, `capture-group`, `item-variable`, `index-variable`, `continue-on-item-failure` |
+| `while` | Repeat child tasks while the configured condition evaluates to true. Index variable is scoped to the loop and restored afterwards. | `mode`, `left`, `operator`, `right`, `condition`, `index-variable`, `max-iterations`, `fail-on-max-iterations`, `continue-on-item-failure` |
+| `repeat-until` | Execute child tasks at least once and repeat until the configured condition evaluates to true. Index variable is scoped to the loop and restored afterwards. | `mode`, `left`, `operator`, `right`, `condition`, `index-variable`, `max-iterations`, `fail-on-max-iterations`, `continue-on-item-failure` |
+| `break` | Exit the innermost enclosing loop (For Each, While, or Repeat Until). | — |
+| `continue` | Skip the rest of the current iteration and continue with the next iteration of the innermost enclosing loop. | — |
 | `parallel` | Run independent child tasks concurrently, with bounded concurrency. | `max-parallel`, `fail-fast` |
 | `calculate-file-hash` | Stream a regular file through SHA-256 and store its lowercase hexadecimal digest in a variable. | `file-path`, `output-variable` |
 | `write-checksums` | Write deterministic SHA-256 checksum entries for files selected by a glob. | `pattern`, `exclude`, `base-directory`, `destination`, `overwrite` |
@@ -70,18 +74,18 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `ExportLogFormat` | `export-log.export-log-format` | `HTML`, `XML` |
 | `PathKind` | `check-file-directory.kind` | `Any`, `File`, `Directory` |
 | `PathExpectation` | `check-file-directory.expectation` | `Exists`, `DoesNotExist` |
-| `ConditionMode` | `if.mode`, `else-if.mode`, `fail-if.mode` | `Python`, `Compare` |
-| `CompareOperator` | `if.operator`, `else-if.operator`, `fail-if.operator` | `Equals`, `NotEquals`, `Contains`, `NotContains`, `Matches`, `Exists`, `NotExists`, `Empty`, `NotEmpty`, `IsTrue`, `IsFalse` |
+| `ConditionMode` | `if.mode`, `else-if.mode`, `fail-if.mode`, `while.mode`, `repeat-until.mode` | `Python`, `Compare` |
+| `CompareOperator` | `if.operator`, `else-if.operator`, `fail-if.operator`, `while.operator`, `repeat-until.operator` | `Equals`, `NotEquals`, `Contains`, `NotContains`, `Matches`, `Exists`, `NotExists`, `Empty`, `NotEmpty`, `IsTrue`, `IsFalse` |
 | `ValueSource` | `set-variable.source` | `Value`, `FileContents`, `TaskOutput` |
 | `CopyMode` | `copy-files.mode` | `Copy`, `Move` |
-| `DataFormat` | `read-data-value.format`, `write-data-value.format`, `validate-data.data-format`, `compare-data.left-format`, `compare-data.right-format` | `Auto`, `Json`, `Yaml`, `Toml`, `Ini` |
+| `DataFormat` | `read-data-value.format`, `write-data-value.format`, `for-each.data-format`, `validate-data.data-format`, `compare-data.left-format`, `compare-data.right-format` | `Auto`, `Json`, `Yaml`, `Toml`, `Ini` |
 | `DataValueType` | `write-data-value.value-type` | `String`, `Number`, `Bool`, `Json`, `Null` |
 | `PublishMode` | `publish-artifact.mode` | `Auto`, `LocalOnly` |
-| `ItemsSource` | `for-each.items-source` | `List`, `Glob`, `Variable` |
+| `ItemsSource` | `for-each.items-source` | `List`, `Variable`, `Glob`, `FileLines`, `Range`, `Data`, `Regex` |
 | `ArchiveFormat` | `create-archive.format`, `extract-archive.format` | `Auto`, `Zip`, `TarGz` |
 | `PowershellVersion` | `run-powershell.powershell-version` | `PowerShell7`, `WindowsPowerShell51` |
 | `FailureAction` | common: `on-failure` | `Stop`, `ContinueAndFail`, `ContinueAndIgnore` |
-| `DataSource` | `read-data-value.source` | `File`, `Text` |
+| `DataSource` | `read-data-value.source`, `for-each.data-source` | `File`, `Text` |
 | `LogLevel` | `log-message.level` | `Info`, `Warning`, `Error` |
 | `ShellKind` | `run-shell-script.shell` | `Auto`, `Bash`, `Sh`, `Zsh` |
 | `HttpMethod` | `http-request.method` | `Get`, `Post`, `Put`, `Patch`, `Delete`, `Head` |
