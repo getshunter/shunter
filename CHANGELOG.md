@@ -1,13 +1,19 @@
 # Changelog
 
-## 0.9.0.1452 (2026-12-19)
+## 0.9.0.1461 (2026-12-19)
 ### Desktop app
 
 - Added railway-styled run status animations in the Inspector Run Status Card with a new **Appearance** setting to choose or disable the animation style.
+- Updated Flowbook document icons in the navigator and run views to match the Shunter app icon with crisp vector rendering.
+
+### Runner
+
+- Recognized Windows App Execution Aliases (such as Microsoft Store installations of PowerShell 7 / `pwsh`) when resolving executables on `PATH`, fixing false missing-tool errors in **Run PowerShell** and other command checks.
 
 ### Security and releases
 
 - Added consolidated `SHA256SUMS` files with detached GPG signatures (`SHA256SUMS.asc`) to releases, published the Shunter release signing public key (`SHUNTER-RELEASE-KEY.asc`, mirrored at `https://getshunter.github.io/release-key.asc` and `keys.openpgp.org`), and updated `SECURITY.md` and the download guide with GPG verification instructions.
+- Updated Bitshifter company, support contact, and governing-law details across the desktop EULA, third-party notices, installer, and runner licenses.
 
 ## 0.9.0.1447 (2026-12-19)
 ### Desktop app
