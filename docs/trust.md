@@ -34,6 +34,8 @@ Treat Flowbooks from pull requests as code — Shunter does not provide a comman
 
 ## Integrity and release plans
 
+Shunter is published by [Bitshifter](https://bitshifter.com.au/) (ABN 72 394 874 231, Canberra, ACT, Australia).
+
 Every downloadable package includes a `.sha256` sidecar containing its SHA-256 digest and filename. Compare the package against the sidecar from the same release (see [Verify downloads](https://getshunter.github.io/download/#verify-downloads)).
 
 - Current releases are **unsigned**. A checksum detects corruption or tampering relative to that sidecar, but does not authenticate an unsigned publisher.

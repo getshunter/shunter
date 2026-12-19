@@ -1,7 +1,15 @@
 # Changelog
 
-## 0.9.0.1447 (2026-12-19)
+## 0.9.0.1452 (2026-12-19)
+### Desktop app
 
+- Added railway-styled run status animations in the Inspector Run Status Card with a new **Appearance** setting to choose or disable the animation style.
+
+### Security and releases
+
+- Added consolidated `SHA256SUMS` files with detached GPG signatures (`SHA256SUMS.asc`) to releases, published the Shunter release signing public key (`SHUNTER-RELEASE-KEY.asc`, mirrored at `https://getshunter.github.io/release-key.asc` and `keys.openpgp.org`), and updated `SECURITY.md` and the download guide with GPG verification instructions.
+
+## 0.9.0.1447 (2026-12-19)
 ### Desktop app
 
 - Pressing `F10` or `F11` while idle now starts debugging from the top of the active Flow (pausing before the first executable task) and continues as **Step Over** / **Step Into** once running.

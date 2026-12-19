@@ -12,3 +12,5 @@ For a useful report, include:
 Remove secrets and private data from the Flowbook, output, and report before posting publicly. If the report is too large, attach a minimal example and summarize the relevant task and error.
 
 Report security vulnerabilities through the private process in [SECURITY.md](../SECURITY.md), rather than a public issue or discussion.
+
+For commercial, licensing, or private enquiries, email [support@bitshifter.com.au](mailto:support@bitshifter.com.au) or visit [bitshifter.com.au/contact](https://bitshifter.com.au/contact/).

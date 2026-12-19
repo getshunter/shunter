@@ -1,7 +1,7 @@
 # Legal and licensing
 
-Shunter is published by **Bitshifter** (ABN `[ABN]`, Sydney NSW, Australia).
-Contact: `[CONTACT_EMAIL]`.
+Shunter is published by **[Bitshifter](https://bitshifter.com.au/)** (ABN 72 394 874 231, Canberra, ACT, Australia).
+Contact: [support@bitshifter.com.au](mailto:support@bitshifter.com.au) · [bitshifter.com.au/contact](https://bitshifter.com.au/contact/).
 
 ## Summary
 
@@ -23,9 +23,9 @@ Contact: `[CONTACT_EMAIL]`.
 SHUNTER RUNNER AND ACTION LICENCE
 Version 1.0, effective [EFFECTIVE_DATE]
 
-Copyright (c) 2026 Bitshifter (ABN [ABN]). All rights reserved.
+Copyright (c) 2026 Bitshifter (ABN 72 394 874 231). All rights reserved.
 
-This licence is between Bitshifter (ABN [ABN]) ("we", "us") and you, the person or
+This licence is between Bitshifter (ABN 72 394 874 231) ("we", "us") and you, the person or
 organisation using the software ("you"). It covers the "shunt" command-line
 runner, the Shunter GitHub Action (getshunter/shunter-action), their
 documentation, and updates we provide for them (together, the "Software").
@@ -110,14 +110,14 @@ By installing, copying or using the Software you agree to this licence.
    available under the licence it was released with.
 
 12. GENERAL
-   This licence is governed by the laws of New South Wales,
+   This licence is governed by the laws of the Australian Capital Territory,
    Australia, and you and we submit to the non-exclusive jurisdiction of the
    courts of that place. If any part of this licence is unenforceable, the
    rest continues in effect. This licence is the entire agreement about the
    Software unless you have a separate signed agreement with us, which
    prevails to the extent of any conflict.
 
-Contact: [CONTACT_EMAIL]
+Contact: support@bitshifter.com.au
 ```
 
 ## Shunter Desktop End User Licence Agreement
@@ -126,9 +126,9 @@ Contact: [CONTACT_EMAIL]
 SHUNTER DESKTOP END USER LICENCE AGREEMENT
 Version 1.0, effective [EFFECTIVE_DATE]
 
-Copyright (c) 2026 Bitshifter (ABN [ABN]). All rights reserved.
+Copyright (c) 2026 Bitshifter (ABN 72 394 874 231). All rights reserved.
 
-This agreement is between Bitshifter (ABN [ABN]) ("we", "us") and you, the person or
+This agreement is between Bitshifter (ABN 72 394 874 231) ("we", "us") and you, the person or
 organisation installing or using the Shunter desktop application, its
 documentation and updates we provide for it (the "Application"). If you use
 the Application for an organisation, you accept this agreement for that
@@ -162,7 +162,7 @@ Licence.
    Any other use, including use for or on behalf of a business, government
    body or other organisation after the evaluation period ("Commercial Use"),
    requires a commercial licence, a pilot agreement or a support agreement
-   with us. Terms and prices: [COMMERCIAL_TERMS_URL] or [CONTACT_EMAIL]. If
+   with us. Terms and prices: [COMMERCIAL_TERMS_URL] or support@bitshifter.com.au. If
    you have a signed or accepted commercial agreement with us, it applies
    together with this agreement and prevails to the extent of any conflict.
 
@@ -241,14 +241,14 @@ Licence.
    must keep by law. Sections 4 and 8 to 13 survive termination.
 
 13. GENERAL
-   This agreement is governed by the laws of New South Wales,
+   This agreement is governed by the laws of the Australian Capital Territory,
    Australia, and you and we submit to the non-exclusive jurisdiction of the
    courts of that place. If any part is unenforceable, the rest continues in
    effect. You may not assign this agreement without our consent. This
    agreement (with any commercial agreement under section 2) is the entire
    agreement about the Application.
 
-Contact: [CONTACT_EMAIL]
+Contact: support@bitshifter.com.au
 ```
 
 ## Third-party notices and Qt (LGPL-3.0)
