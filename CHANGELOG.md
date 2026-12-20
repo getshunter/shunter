@@ -1,20 +1,35 @@
 # Changelog
 
-## 0.9.0.1466 (2026-12-20)
+## 0.9.0.1483 (2026-12-21)
 ### Desktop app
 
 - Added single-flow drag-and-drop task reordering in the Flow editor (`WorkflowEditor`).
+- Upgraded the inline script editor with theme-aware PowerShell, Python, Shell, and Batch syntax highlighting, line numbers, smart indentation, inline **Find** (`Ctrl+F`), word-wrap toggle, a multiline **Evaluated Preview** tab for expanding scripts, concise Inspector summaries, and an **Extract to File** flow that saves an inline script and switches the task to file-backed mode in one undoable edit.
+- Replaced the session-only Environment scope toggle with layered **Global** and **This Flowbook** environment overrides, per-row enable/disable checkboxes, scope switching, scoped **Reset**, and persistence of non-sensitive overrides across restarts (keeping sensitive values session-only).
+- Added a **Flowbook** column before **Flow** in **Execution History** so runs from multiple open Flowbooks are clearly distinguished, with disambiguated names and full-path tooltips across live and restored runs.
+- Floated the Task Toolbox tile add button to prevent hover resizing.
 
 ### Tasks and runner
 
 - Added **`While`**, **`Repeat Until`**, **`Break`**, and **`Continue`** loop control tasks, supporting both `Compare` and `Python` condition modes, scoped loop index variables, and configurable `max-iterations` guards.
 - Expanded **`For Each`** with custom `delimiter` support and four new item sources—**`FileLines`** (with optional `comment-prefix`), **`Range`** (`range-start`, `range-end`, `range-step`), **`Data`** (JSON/YAML/TOML/INI via `data-path` and `value-variable`), and **`Regex`** (`regex-pattern`, `case-insensitive`, `capture-group`).
+- Added scoped **`Set Environment`** and **`Load Environment`** tasks (supporting activation commands, `.env` files, and `VisualStudio` developer environments), environment overrides on **`Run Flow`**, and `directory-variable` / `add-to-path` options on **`Find Tool`**.
+- Unified inline and file-backed script selection into a **`Source`** (`Inline` / `File`) property across **`Run PowerShell`**, **`Run Shell Script`**, and **`Run Python Script`**, with exit-code and log parity for PowerShell.
+- Expanded **`Run PowerShell`** with `Auto` / `Custom` version selection (`powershell-executable`), `execution-policy`, `non-interactive`, and `error-action-preference` (including `PSNativeCommandUseErrorActionPreference` on PowerShell 7+ while preserving `param(...)` named arguments and exit codes).
+- Expanded **`Run Shell Script`** with `Custom` shell executable support, `expand-variables`, `trace-commands`, and `login-shell`.
+- Added an external-process **`Python Runtime`** option (**Built-in (Shunter)** vs **System / Custom Python**) to **`Run Python Script`**, supporting custom interpreters (such as virtualenvs), `parameters`, `working-directory`, `Parallel` execution, and resource usage tracking.
+- Supported default fallbacks for environment variable references (`$env{NAME:-default}`).
+
+### Reports
+
+- Updated HTML run reports with the official Shunter icon and a signal block strip.
 
 ### CI integration
 
 - Made `getshunter/shunter-action` matrix-safe by generating unique per-job project artifact bundle names so parallel matrix cells do not collide.
 - Replaced the hardcoded `Shunter unit tests` GitHub Check Run name with a project-neutral default (`Test results`, or `Test results (<artifact-name>)`) and added an optional `test-report-name` input.
 - Switched `shunter-action` on Windows to run `shunt` and summary publication under native `pwsh` instead of Git Bash, preventing `/usr/bin/link` from shadowing MSVC's `link.exe`.
+- Added a dedicated **Shunter HTML report** step to generated GitHub Actions templates and documentation so the HTML report link appears directly on individual job pages.
 
 ## 0.9.0.1461 (2026-12-19)
 ### Desktop app

@@ -7,11 +7,12 @@ Use this page as the entry point when authoring or migrating Flowbooks. The sche
 ### Core contract
 - Read [Flowbook format](format.md), the [task reference](tasks.md), [known limitations](known-limitations.md), and the [CLI reference](cli.md). Pick the closest [migration gallery example](migration-examples/README.md), copy its structure and style, and keep its wrapper beside the original CI configuration.
 - A Flowbook is a YAML mapping with `flows`; each Flow has `id`, `name`, and ordered `tasks`. Each task has `id`, `type`, and `properties` (plus `children` where permitted by the schema).
-- Put every task setting under its `properties` mapping, including common settings (`environment`, `timeout-seconds`, `on-failure`, `artifacts`). Use `captured-output-variable` for process output capture and `output-variable` for task-specific results such as a temporary directory or parsed data value. See [Flowbook format](format.md#task-properties).
-- Set flow-level `working-directory: ${FlowbookDir}` on every Flow so execution is anchored to the Flowbook location. Keep task-level working directories only for steps that really run elsewhere.
+- Put every task setting under its `properties` mapping, including common settings (`environment`, `timeout-seconds`, `on-failure`, `artifacts`). Use `captured-output-variable` for process output capture (it trims leading/trailing whitespace automatically, so prefer it over a separate `set-variable` with `source: TaskOutput`) and `output-variable` for task-specific results such as a temporary directory or parsed data value. Declare `mutable: true` on every Flowbook variable that is assigned at runtime (`set-variable`, `captured-output-variable`, or `output-variable`); variables overridden only via `--var` or `run-flow` `variables:` stay immutable by default. See [Flowbook format](format.md#task-properties).
+- Set flow-level `working-directory: ${FlowbookDir}` on every Flow so execution is anchored to the Flowbook location. Keep task-level working directories only for steps that really run elsewhere. Use built-in `${CurrentPlatform}` (`Windows`, `Linux`, etc.) and `${CurrentArchitecture}` in cross-platform conditions and paths instead of shelling out to `uname -m` or duplicating OS variables.
 
 ### Flow structure & checks
 - Organize Flows by build variant, CI job kind, or standalone stage, and use a short main Flow to call them with `run-flow`. Keep each Flow under ~150 lines and at most two top-level `if` blocks.
+- **Prefer granular native tasks over monolithic shell or PowerShell scripts:** decompose multi-step CI shell/PowerShell blocks into discrete Shunter tasks so the workflow structure, branches, variable values, and per-step timings are directly visible in the Flow and HTML report (and step-debuggable). Use native tasks wherever they apply (`create-directory`, `delete-directory`, `delete-files`, `copy-files`, `check-file-directory`, `find-tool`, `set-environment`, `load-environment`, `download-file`, `extract-archive`, `create-archive`, `calculate-file-hash`, `verify-checksums`, `extract-text`, `if`/`else-if`/`else`, `fail-if`, `set-variable`, `publish-artifact`) and use one `run-command` per distinct build/tool invocation (`configure`, `build`, `install`, `test`). Prefer `extract-text` over `awk`/`grep`/`cut` pipelines when parsing downloaded files, and invoke underlying cross-platform tools directly when upstream CI calls thin `Makefile` wrappers (such as `make format-check` wrapping `uv run black --check .`). Reserve inline `run-powershell`, `run-python`, or `run-shell-script` blocks (with `source: Inline`) for small, targeted operations that Shunter does not natively support (such as resolving a wildcard VC++ redistributable directory) rather than wrapping an entire stage in one script. Use `run-python` with `python-runtime: External` when a step needs a project or system Python interpreter rather than Shunter's built-in worker.
 - Prefer `mode: Compare` over `mode: Python` on `if`, `else-if`, and `fail-if` tasks whenever a single comparison (`Equals`, `NotEquals`, `Empty`, `NotEmpty`, `IsTrue`, `IsFalse`, `Contains`, `Matches`, `Exists`, `NotExists`) suffices. `Compare` avoids Python worker startup and quoting issues with `${...}` values; reserve `mode: Python` for compound boolean expressions, multi-line parsing, or numeric ordering. When using `mode: Python`, read Flow variables via `v.Name` (or `flow.vars.Name`, defaulting to `""` when unset) and use the built-in helpers `is_true(...)`, `is_false(...)`, `exists(path)`, and `has_line(text, line)` instead of `variables.get(...)` boilerplate or `'${Name}'` string interpolation.
 - When a CI step or package script chains independent checks and tests, split lint, format, and typecheck into separate tasks calling the tools directly (`npx xo`, `npx tsc --noEmit`, `npx ava`, `ruff check`):
   - Set `on-failure: ContinueAndFail` on each check task so Shunter reports every failure in one run while still failing the run.
@@ -22,7 +23,8 @@ Use this page as the entry point when authoring or migrating Flowbooks. The sche
   - Explain any split in the labeling comment task's `properties.description`.
 
 ### Machine settings, outputs & comments
-- For machine-specific tool names or paths, keep the executable name used by upstream CI as the default. For example, for `python -m unittest`, define `Python: $settings{tools.python:-python}` and use `${Python} -m unittest`. On Windows, an executable found on PATH can still be a Microsoft Store alias that exits 9009. Check the default with `python --version` (or the corresponding upstream command) and record any required local override and the settings file used. See [machine settings](machine-settings.md).
+- For machine-specific tool names or paths, keep the executable name used by upstream CI as the default. For example, for `python -m unittest`, define `Python: $settings{tools.python:-python}` and use `${Python} -m unittest`. For CI-injected environment variables that also need a sensible fallback, use `$env{NAME:-default}` (defaults may contain Windows colons or nested `${Name}` references). On Windows, an executable found on PATH can still be a Microsoft Store alias that exits 9009. Check the default with `python --version` (or the corresponding upstream command) and record any required local override and the settings file used. See [machine settings](machine-settings.md).
+- Make Flows idempotent and re-runnable: clean stale output/staging directories inside the repository with `delete-directory` (`delete-tree: true`, `fail-if-directory-doesnt-exist: false`, `allow-delete-unversioned-files-in-repo: true`) and stale files with `delete-files` (`fail-if-no-match: false`). For external dependency Git clones, branch on `if` (`mode: Compare`, `left: <dir>/.git`, `operator: Exists`) to run `git fetch --tags --force && git clean -fdx` when present and `git clone` in `else`.
 - Write direct test-runner JUnit output under `.shunter/` (for example `.shunter/junit/tests.xml`) and run locally with `--html-log .shunter/report.html`. Ensure output directories exist, remove generated outputs before finishing (or list any retained files), never commit run outputs, and do not add `.gitignore` entries unless asked.
 - Place a blank comment spacer immediately before every label comment after the first in each task list. Never start or end a list with a spacer, double them, or give a spacer a `name`. For `if`/`else-if`/`else`, put one label above `if` for the whole chain, keep chain members adjacent, and label executable children inside each branch normally.
 ## Flowbook style for CI migrations
@@ -141,7 +143,7 @@ flows:
 | CI concept | Flowbook or wrapper | Limits and migration action |
 | --- | --- | --- |
 | Jobs | Flows by build variant, job kind, or standalone stage | Use a short main Flow to call stages with `run-flow`; one wrapper remains the default. |
-| Steps | Tasks | Use `run-command` for existing scripts and commands. |
+| Steps | Tasks | Decompose multi-step shell/PowerShell blocks into granular native tasks (`download-file`, `extract-archive`, `create-archive`, `copy-files`, `delete-directory`, `check-file-directory`, `if`/`fail-if`, `set-variable`) and single-purpose `run-command` steps; reserve inline scripts for small targeted operations not supported natively by Shunter. |
 | Chained checks and tests | Separate check tasks followed by the test task | Call the underlying tools directly and flag each check task so all failures are reported while the run fails; keep JUnit on the test task. Keep tox/nox isolation with one task per environment. |
 | Matrix | Wrapper matrix; pass a Flow variable only when the Flow reads it | For large matrices, keep the Flowbook compact: matrix cells stay in the wrapper, pass only values read by commands, do not duplicate tasks per cell, and use the existing condition mechanism on one task for conditional steps across OSes. OS-only setup and services that cannot be represented portably stay in the wrapper and are listed as gaps. |
 | Environment | Flow/task `environment`; `--var` for Flowbook values | Provider environment and secret injection stay in CI. |
@@ -161,6 +163,19 @@ flows:
 - Prefer one wrapper workflow and give any additional Flow or wrapper a one-line justification in the report. Keep each Flow below ~150 lines and at most two top-level `if` blocks.
 - Mirror the source workflow's runners, matrix, action versions, and triggers; sample values are placeholders for new setups. Never commit `.shunter/` or JUnit outputs, and do not add `.gitignore` entries unless asked.
 
+### Local Development section
+When upstream CI assumes CI-provided environment variables, pre-activated toolchains (such as MSVC `VsDevCmd.bat` or pre-installed SDK directories), or runner-only paths, keep the CI Flows faithful to upstream CI and add Flows with `section: Local Development`:
+- **Local wrapper Flow(s)** (for example `local-windows` or `dev-build`): verify local prerequisites (`check-file-directory` or `find-tool` with `add-to-path: true` and `search-paths` for user-local directories such as `$env{USERPROFILE}/.local/bin` and `$env{HOME}/.local/bin`), activate toolchains or load `.env` files once via `load-environment` (including `source: VisualStudio` on Windows with `arch: amd64` and an optional `toolset:` pin such as `14.4*`, instead of hand-written `vswhere.exe` PowerShell scripts, or `source: Command`/`DotEnv` for other toolchains), apply local overrides via `set-environment` or `run-flow` `variables`/`environment`, and then call the exact same CI Flow via `run-flow`. For Windows Ninja CMake builds, pass `-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl` via `run-flow` `variables:` so CMake does not pick up MinGW/GCC/Clang from `PATH`. When offering an alternate default-generator Flow (`dev-build`), pass separate `BuildDir`/`InstallDir` values (such as `build-local`/`install-local`) via `run-flow` `variables:` so switching generators does not corrupt the CMake cache.
+- **Environment check (`check-dev-env`)**: build it from native `load-environment`, `find-tool`, and `check-file-directory` tasks with `on-failure: ContinueAndFail` so every missing tool or dependency is reported in one run. Branch on `${CurrentPlatform}` (`Equals: Windows`), and **run `load-environment` (`source: VisualStudio`) before `find-tool` checks for `cmake`, `ctest`, or `ninja`** because Visual Studio bundles those tools inside its environment rather than on the global `PATH`. Pass the tool's Flow variable (`${CMake}`, `${CTest}`, `${Uv}`) to `find-tool` so machine-settings overrides apply consistently.
+- **Opt-in local setup (`install-dev-tools`, `install-windows-deps`)**: install missing tools or stage heavy third-party dependencies under `.shunter/deps` without modifying system directories. Guard each dependency install with `if` (`mode: Compare`, `left: <sentinel-file>`, `operator: NotExists`) so re-runs are idempotent.
+- **Scoping:** environment updates from `set-environment`, `load-environment`, `find-tool` (`add-to-path: true`), and `run-flow` `environment:` / `variables:` flow into called Flows and are restored automatically when the Flow returns.
+- For self-contained repos where `main` already runs cleanly locally (for example via `uv` or `npm` with `$settings{tools.<name>:-<default>}`), skip the local wrapper Flow (or keep a small `local-build` using `find-tool` `add-to-path: true` if tools live in `~/.local/bin`) and keep `check-dev-env` plus any opt-in tool installer.
+
+### GitHub Actions wrapper conventions
+- Grant `contents: read`, `actions: read`, and `checks: write` in the workflow `permissions` so `getshunter/shunter-action@v1` can publish JUnit Check Runs and resolve HTML report URLs.
+- For matrix jobs, give each cell a unique `artifact-name` (using a slug, e.g. `<project>-${{ matrix.slug }}.html`) and a distinct `test-report-name` (e.g. `${{ matrix.label }} — Tests`) so matrix cells do not collide.
+- Add `id: shunter` on the `shunter-action` step and a follow-up `Shunter HTML report` step (`if: always() && steps.shunter.outputs.report-url != ''`) using a YAML block scalar (`run: |`) so the `: ` colon in the echoed URL message does not break YAML parsing (`shell: bash` on Linux, `shell: pwsh` on Windows).
+
 ### Chained checks & test scripts
 - When `npm test` (or another package script) only runs the test runner, append JUnit flags after `npm test --`.
 - When it chains checks and tests, split checks and tests into separate tasks calling the underlying tools directly, flag check tasks with `on-failure: ContinueAndFail`, and explain the split in the comment task's `properties.description`.
@@ -179,7 +194,8 @@ flows:
 ### Shell, Windows `ComSpec`, and stdin rules
 - **Relative `run-flow` paths:** `properties.flowbook` resolves relative to the calling Flowbook. Do not put `${RepoRoot}` in that path (it is not expanded).
 - **Multiline commands:** Shunter runs every line through the platform shell and returns the last line's exit status (they do not fail fast). Prefer one task per command; if a sequence must stay together, use `command1 || exit /b 1` or `&&` on Windows `cmd`, or `set -e` (`/bin/sh`) / `bash -eo pipefail` on Linux.
-- **Windows `ComSpec` built-ins:** `run-command` on Windows uses `ComSpec` (`cmd.exe`), where built-ins such as `del`, `copy`, and `rd` can take precedence over binaries in `node_modules\.bin` (and `cmd`'s `del` can return success when a path is missing). npm also runs package and lifecycle scripts (including `prepare`) through `cmd.exe` on Windows. Run on the CI's OS family (such as WSL for Ubuntu jobs) and report Windows-only package-script differences as upstream behavior rather than editing project scripts.
+- **Linux `run-command` uses `/bin/sh` (`dash` on Ubuntu), not `bash`:** bash-only parameter expansions such as `${i//_/.}` or `${FILE/SQLite/SQLCipher}` fail under `run-command`. Either write POSIX `sh` (`tr`, `sed`) or use `run-shell-script` with `shell: Bash`.
+- **Windows `ComSpec` built-ins & Git `PATH` shadowing:** `run-command` on Windows uses `ComSpec` (`cmd.exe`), where built-ins such as `del`, `copy`, and `rd` can take precedence over binaries in `node_modules\.bin` (and `cmd`'s `del` can return success when a path is missing). npm also runs package and lifecycle scripts (including `prepare`) through `cmd.exe` on Windows. On Windows runners with Git Bash, `usr/bin/link.exe` can shadow MSVC `link.exe`; use `load-environment` (`source: VisualStudio`) or `set-environment` (`prepend-path`) to keep MSVC first on `PATH`. Run on the CI's OS family (such as WSL for Ubuntu jobs) and report Windows-only package-script differences as upstream behavior rather than editing project scripts.
 - **Empty stdin:** waited command tasks have empty stdin, so interactive prompts fail fast. Pass non-interactive flags (`/q`, `-y`, `--yes`) or set `CI=true`.
 
 ## Common mistakes
@@ -190,9 +206,15 @@ flows:
 | --- | --- |
 | Put common settings beside the task's `properties` map. | Put all task settings, including common settings, inside `properties`; use `captured-output-variable` for process output and `output-variable` for a task-specific result. |
 | Leave a plain YAML scalar containing `: ` or starting with a YAML indicator. | Quote string values such as `"Total Tests: 2"` so YAML keeps them as strings. |
-| Copy PowerShell syntax from a GitHub Windows step into `run-command`. | GitHub Windows jobs default to `pwsh`, while Shunter `run-command` uses `cmd.exe`; use `run-powershell` for PowerShell syntax (`pwsh` by default, or `powershell.exe` with Windows PowerShell 5.1), or translate it to cmd. |
-| Expect `${...}` to expand inside inline Python or PowerShell, or need literal shell `${...}` syntax. | Inline script bodies pass through verbatim; pass values through task `environment` (`os.environ["NAME"]` or `$env:NAME`). In command text, write `$${` for a literal `${` (`$${name}` becomes `${name}`). `$$${A}` stays `$${A}`; only `${` is escapable, so `$$env{NAME}` and `$$settings{key}` still expand after the leading `$`. |
+| Copy PowerShell syntax from a GitHub Windows step into `run-command`. | GitHub Windows jobs default to `pwsh`, while Shunter `run-command` uses `cmd.exe`; use `run-powershell` (`source: Inline` or `File`, defaulting to `powershell-version: Auto`, `error-action-preference: Stop`, `execution-policy: Bypass`, and `non-interactive: true`) for PowerShell syntax, or translate it to `cmd`. |
+| Expect `${...}` to expand inside inline Python or PowerShell, or collide with shell `${VAR}` in `run-command`. | Inline Python and PowerShell bodies pass through verbatim (and `run-shell-script` does too unless `expand-variables: true`). Pass Flow values via task `environment` (`os.environ["NAME"]` or `$env:NAME`) or use `(Get-Location).Path` in PowerShell when anchored to `${FlowbookDir}`. In `run-command`, Shunter expands `${NAME}` before the shell sees it: use `$VAR`, `$${VAR}` for literal `${` (`$$${A}` stays `$${A}`; only `${` is escapable), `$env{VAR:-default}` in `environment`, or `captured-output-variable`. |
+| Assign a Flow variable at runtime without `mutable: true`. | Declare `mutable: true` on any variable written by `set-variable`, `captured-output-variable`, or `output-variable`. Variables overridden only by `--var` or `run-flow` `variables:` do not need `mutable: true`. |
+| Use bashisms (`${i//_/.}`) inside Linux `run-command`. | `run-command` on Linux runs `/bin/sh` (`dash` on Ubuntu). Write POSIX `sh` (`tr`, `sed`) or use `run-shell-script` with `shell: Bash`. |
+| Delete an unversioned build/staging directory inside a Git repo without opting in. | Set `allow-delete-unversioned-files-in-repo: true` (plus `delete-tree: true` and `fail-if-directory-doesnt-exist: false`) on `delete-directory` for repo-local outputs like `dist/` or `.shunter/...`. |
+| Check `cmake`/`ninja` before loading Visual Studio in Windows `check-dev-env`. | Run `load-environment` (`source: VisualStudio`) *before* `find-tool` checks for tools bundled with Visual Studio, and set `on-failure: ContinueAndFail` on each check. |
+| Pass a trailing backslash before a closing quote on Windows (`TARGETDIR="${FlowbookDir}\target\"`). | `\"` escapes the closing quote in Windows command-line parsing; omit the trailing backslash (`TARGETDIR="${FlowbookDir}\target"`). |
 | Use a Python `condition` for a simple equality, emptiness, boolean, or path-existence check. | Use `mode: Compare` (`left`, `operator`, `right`) whenever possible; it avoids Python startup and quoting traps with `${...}` values. Reserve `mode: Python` for compound logic, multi-line parsing, or numeric comparisons, and use `v.Name` (or `flow.vars.Name`) with `is_true`, `is_false`, `exists`, and `has_line` rather than `'${Name}'` or `variables.get(...)` boilerplate. |
+| Wrap an entire multi-step download/extract/build/package stage inside one multiline `run-command` or `run-powershell` block. | Decompose it into granular native Shunter tasks (`download-file`, `extract-archive`, `copy-files`, `delete-directory`, `check-file-directory`, `create-archive`, `if`/`fail-if`, `set-variable`) plus one `run-command` per distinct tool call; keep inline scripts small and targeted for OS/tool probes Shunter does not cover natively. |
 | Keep independent checks chained with tests in one task. | Split them into direct tool calls, or keep tox/nox environments isolated with one task per environment; flag check tasks and attach JUnit only to the test task. |
 | `properties: {flowbook: '${RepoRoot}/ci/build.flowbook'}` | `properties: {flowbook: 'ci/build.flowbook'}` (relative to caller). |
 | Export empty `CC`/`CXX` variables on every platform/job. | Set toolchain variables only for jobs that need them; otherwise inherit the runner environment. |
@@ -307,8 +329,6 @@ flows:
     properties:
       path-to-python-script: example
       inline-python-script: example
-      run-python-script: true
-      run-inline-python-script: true
 ```
 
 #### `set-variable`
@@ -498,17 +518,15 @@ flows:
   - id: example
     type: run-powershell
     properties:
-      run-powershell-script: true
+      source: File
       path-to-powershell-script: scripts/build.ps1
-      run-inline-powershell-script: false
 ```
 
-The file form sets `run-powershell-script: true` and provides `path-to-powershell-script`; it does not need `inline-powershell-script`. For inline code, use `run-powershell-script: false`, `run-inline-powershell-script: true`, and provide the script text. `parameters` works for both script files and inline scripts (received via `$args` or `param(...)`), and `working-directory` resolves relative to the Flow working directory:
+The file form sets `source: File` and provides `path-to-powershell-script`; it does not need `inline-powershell-script`. For inline code, use `source: Inline` (the default) and provide `inline-powershell-script`. `powershell-version` defaults to `Auto` (`pwsh`, falling back to `powershell.exe` on Windows), `error-action-preference` defaults to `Stop`, `execution-policy` defaults to `Bypass` on Windows, and `non-interactive` defaults to `true`. `parameters` works for both script files and inline scripts (received via `$args` or `param(...)`), and `working-directory` resolves relative to the Flow working directory:
 
 ```yaml
 properties:
-  run-powershell-script: false
-  run-inline-powershell-script: true
+  source: Inline
   inline-powershell-script: Write-Output 'hello'
 ```
 
@@ -552,7 +570,7 @@ flows:
   tasks: []
 ```
 
-A called Flow's task-level `on-failure: ContinueAndFail` records a continued check failure on the overall run while letting its stage continue; the `run-flow` task completes and its caller continues. A called task that fails with the default `on-failure: Stop` makes `run-flow` fail; set `on-failure: ContinueAndFail` or `ContinueAndIgnore` on that `run-flow` only if the caller should continue after that stage failure. Omitted `on-failure` defaults to `Stop`, and `create-parent-directories` defaults to `true`. Called Flows inherit Flow variables, but resolve their own Flow environment from the process environment; the caller task environment is not inherited. The called Flow's `working-directory` applies while it runs.
+A called Flow's task-level `on-failure: ContinueAndFail` records a continued check failure on the overall run while letting its stage continue; the `run-flow` task completes and its caller continues. A called task that fails with the default `on-failure: Stop` makes `run-flow` fail; set `on-failure: ContinueAndFail` or `ContinueAndIgnore` on that `run-flow` only if the caller should continue after that stage failure. Omitted `on-failure` defaults to `Stop`, and `create-parent-directories` defaults to `true`. Called Flows inherit Flow variables, scoped `run-flow` `variables`/`environment` overrides, and runtime environment changes from `set-environment`, `load-environment`, or `find-tool` (`add-to-path: true`), all restored on return; the caller's static Flow `environment` block is not inherited. The called Flow's `working-directory` applies while it runs.
 
 #### `fail-if`
 
@@ -1027,6 +1045,7 @@ flows:
   - id: example
     type: run-shell-script
     properties:
+      shell-executable: example
       path-to-shell-script: example
       inline-shell-script: example
 ```
@@ -1070,5 +1089,30 @@ flows:
     properties:
       pattern: example
       destination: example
+```
+
+#### `set-environment`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: set-environment
+```
+
+#### `load-environment`
+
+```flowbook
+flows:
+- id: main
+  name: Example
+  tasks:
+  - id: example
+    type: load-environment
+    properties:
+      command: example
+      file-path: example
 ```
 <!-- task-examples:end -->

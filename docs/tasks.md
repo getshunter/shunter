@@ -11,7 +11,7 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `check-file-directory` | Check whether a path exists and has the requested kind. | `path`, `kind`, `expectation` |
 | `delete-directory` | Delete a directory tree after checking the target for safety. | `directory`, `delete-tree`, `fail-if-directory-doesnt-exist`, `allow-delete-unversioned-files-in-repo`, `allow-delete-versioned-files-in-repo` |
 | `create-text-file` | Write text to a file, creating parent directories when configured. | `file-path`, `file-contents`, `overwrite` |
-| `run-python` | Run a Python script or inline Python code in the worker. | `run-python-script`, `path-to-python-script`, `run-inline-python-script`, `inline-python-script` |
+| `run-python` | Run a Python script or inline Python code in the Shunter worker or an external Python process. | `python-runtime`, `python-executable`, `source`, `path-to-python-script`, `inline-python-script`, `parameters`, `working-directory`, `unbuffered-output`, `expected-exit-code`, `log-output` |
 | `set-variable` | Assign a literal, expanded text, or expression to a workflow variable. | `source`, `source-path`, `source-task`, `regex`, `regex-group`, `trim`, `variable-name`, `variable-value` |
 | `construct-path` | Join path components using the selected path rules. | `input-var`, `output-var`, `expand-relative-to-base-path`, `make-canonical-path`, `add-trailing-backslash`, `remove-trailing-backslash` |
 | `get-path-component` | Extract a selected component from a path. | `input-var`, `output-var`, `component` |
@@ -23,7 +23,7 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `catch` | Run after a matching failure in the preceding Try block. | — |
 | `finally` | Run cleanup tasks after the associated Try and Catch blocks. | — |
 | `git-command` | Run a Git operation against a local repository. | `operation`, `local-repo`, `remote-repo`, `extra-options` |
-| `run-powershell` | Run a script file or inline PowerShell code. | `powershell-version`, `run-powershell-script`, `path-to-powershell-script`, `run-inline-powershell-script`, `inline-powershell-script`, `parameters`, `working-directory` |
+| `run-powershell` | Run a script file or inline PowerShell code. | `powershell-version`, `powershell-executable`, `source`, `path-to-powershell-script`, `inline-powershell-script`, `parameters`, `working-directory`, `execution-policy`, `non-interactive`, `error-action-preference`, `expected-exit-code`, `log-output` |
 | `fail` | Stop the current run with the configured failure message. | `message` |
 | `export-log` | Export the current execution log in the selected format. | `export-log-format`, `export-to-log-file`, `errors-only`, `include-platform-info` |
 | `run-flow` | Run another Flow, optionally from a selected Flowbook. | `flowbook`, `flow`, `variables` |
@@ -59,11 +59,13 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `sleep` | Wait for a configured duration in milliseconds without launching an external process. | `duration-milliseconds` |
 | `log-message` | Emit a runtime message with expanded variables and optional CI provider annotation. | `message`, `level`, `fail-on-error` |
 | `replace-text` | Replace literal text or regular-expression matches in a UTF-8 file atomically. | `file-path`, `output-path`, `find`, `replace`, `use-regex`, `case-insensitive`, `multiline`, `fail-if-no-match`, `count-variable` |
-| `find-tool` | Locate an executable on PATH or extra search directories and optionally check its version. | `tool`, `search-paths`, `output-variable`, `version-arguments`, `version-pattern`, `version-capture-group`, `version-variable`, `fail-if-not-found` |
-| `run-shell-script` | Run a POSIX shell script file or inline Bash/sh code. | `shell`, `run-shell-script`, `path-to-shell-script`, `run-inline-shell-script`, `inline-shell-script`, `parameters`, `working-directory`, `fail-on-error`, `expected-exit-code`, `log-output` |
+| `find-tool` | Locate an executable on PATH or extra search directories and optionally check its version. | `tool`, `search-paths`, `output-variable`, `version-arguments`, `version-pattern`, `version-capture-group`, `version-variable`, `directory-variable`, `add-to-path`, `fail-if-not-found` |
+| `run-shell-script` | Run a POSIX shell script file or inline Bash/sh code. | `shell`, `shell-executable`, `source`, `path-to-shell-script`, `inline-shell-script`, `expand-variables`, `parameters`, `working-directory`, `fail-on-error`, `trace-commands`, `login-shell`, `expected-exit-code`, `log-output` |
 | `http-request` | Send an HTTP or HTTPS request and check its status code. Header values and URL queries are omitted from reports. | `method`, `url`, `headers`, `body`, `body-file`, `expected-status-codes`, `output-variable`, `status-code-variable`, `response-file` |
 | `wait-for-endpoint` | Poll an HTTP/HTTPS URL or TCP port until ready or the wait timeout expires. | `mode`, `url`, `expected-status-codes`, `headers`, `host`, `port`, `wait-timeout-seconds`, `poll-interval-milliseconds`, `request-timeout-seconds` |
 | `merge-test-reports` | Merge JUnit XML reports matched by a glob into one deterministic JUnit XML file and optional summary JSON. | `pattern`, `exclude`, `base-directory`, `destination`, `overwrite`, `fail-if-no-match`, `fail-on-test-failure`, `output-variable` |
+| `set-environment` | Set, unset, or update PATH environment variables for subsequent tasks in this Flow and any Flows it calls. | `variables`, `prepend-path`, `append-path` |
+| `load-environment` | Import environment variables from an activation command (such as VsDevCmd.bat or a virtualenv script), a .env file, or Visual Studio (MSVC) for subsequent tasks in this Flow and any Flows it calls. | `source`, `command`, `file-path`, `working-directory`, `arch`, `host-arch`, `toolset`, `vs-version`, `include-prerelease`, `only-changed`, `include-pattern`, `exclude-pattern` |
 
 ## Enum values
 
@@ -83,13 +85,18 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `PublishMode` | `publish-artifact.mode` | `Auto`, `LocalOnly` |
 | `ItemsSource` | `for-each.items-source` | `List`, `Variable`, `Glob`, `FileLines`, `Range`, `Data`, `Regex` |
 | `ArchiveFormat` | `create-archive.format`, `extract-archive.format` | `Auto`, `Zip`, `TarGz` |
-| `PowershellVersion` | `run-powershell.powershell-version` | `PowerShell7`, `WindowsPowerShell51` |
+| `PowershellVersion` | `run-powershell.powershell-version` | `PowerShell7`, `WindowsPowerShell51`, `Auto`, `Custom` |
 | `FailureAction` | common: `on-failure` | `Stop`, `ContinueAndFail`, `ContinueAndIgnore` |
 | `DataSource` | `read-data-value.source`, `for-each.data-source` | `File`, `Text` |
 | `LogLevel` | `log-message.level` | `Info`, `Warning`, `Error` |
-| `ShellKind` | `run-shell-script.shell` | `Auto`, `Bash`, `Sh`, `Zsh` |
+| `ShellKind` | `run-shell-script.shell` | `Auto`, `Bash`, `Sh`, `Zsh`, `Custom` |
 | `HttpMethod` | `http-request.method` | `Get`, `Post`, `Put`, `Patch`, `Delete`, `Head` |
 | `EndpointCheckMode` | `wait-for-endpoint.mode` | `Http`, `Tcp` |
+| `EnvironmentSource` | `load-environment.source` | `Command`, `DotEnv`, `VisualStudio` |
+| `PowershellExecutionPolicy` | `run-powershell.execution-policy` | `Default`, `Bypass`, `RemoteSigned`, `Unrestricted`, `AllSigned` |
+| `PowershellErrorAction` | `run-powershell.error-action-preference` | `Stop`, `Continue`, `SilentlyContinue`, `Default` |
+| `ScriptSource` | `run-python.source`, `run-powershell.source`, `run-shell-script.source` | `Inline`, `File` |
+| `PythonRuntime` | `run-python.python-runtime` | `Worker`, `External` |
 <!-- tasks-table:end -->
 
 ## Multiline commands and variable escapes

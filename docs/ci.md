@@ -21,11 +21,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run Flowbook
+        id: shunter
         uses: getshunter/shunter-action@v1
         with:
-          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.9.0.1466' }}
+          version: ${{ vars.SHUNT_RUNNER_VERSION || '0.9.0.1483' }}
           file: build.flowbook
           flow: Build
+      - name: Shunter HTML report
+        if: always() && steps.shunter.outputs.report-url != ''
+        shell: bash
+        run: |
+          echo "Open Shunter HTML report: ${{ steps.shunter.outputs.report-url }}"
 ```
 
 Grant `contents: read` so checkout can read the repository, `actions: read` so the test reporter can download the uploaded JUnit artifact, and `checks: write` so it can publish the GitHub test check. The action configures the reporter with `fail-on-error: false`; missing reporter permissions can leave the check unpublished without turning the Shunter step into a failure.
@@ -40,7 +46,8 @@ Set `SHUNT_RUNNER_VERSION` to an exact four-part runner release compatible with 
 | `flow` | No | Empty | Flow ID or name; empty selects the Flowbook default. |
 | `variables` | No | Empty | Newline-separated `name=value` Flow variable overrides. |
 | `report` | No | `.shunter/report.html` | HTML report destination; JSON and Markdown sidecars share its stem. |
-| `artifact-name` | No | Empty | Optional HTML artifact basename; empty generates a unique name. |
+| `artifact-name` | No | Empty | Optional HTML artifact basename; empty generates a unique name. Set a unique per-cell slug in matrix jobs. |
+| `test-report-name` | No | `Test results` | Optional GitHub check name for JUnit test results (set a per-cell name in matrix jobs). |
 
 When using a job matrix, toolchain setup steps (such as `actions/setup-node` or `actions/setup-python`) select the runtime for each job, so the Flow does not need a variable for it. Pass a Flow variable only when a Flow command reads it, such as a tox environment, build configuration, or CMake preset. See the [Action README](https://github.com/getshunter/shunter-action#github-actions) for outputs.
 
@@ -66,7 +73,7 @@ The templates do not make Shunter a replacement for the CI provider. Review gene
 
 1. Choose the closest [migration gallery example](migration-examples/README.md) and copy its structure and style. When migrating an existing workflow, mirror its runner images, matrix, action versions, and triggers rather than copying placeholder values from these examples.
 2. Validate and run locally first. For local migration runs, write reports to `--html-log .shunter/report.html` and direct test-runner JUnit output under `.shunter/`, then remove generated outputs before committing.
-3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.9.0.1466` (or another published exact release) and push a branch.
+3. Commit the Flowbook and its wrapper alongside the original CI configuration, keeping the original in place while you compare results. Pin the runner to `0.9.0.1483` (or another published exact release) and push a branch.
 4. Open the report at your provider's report location:
    - **GitHub Actions**: Open the workflow run summary and click the **Shunter report** link (or download the unarchived HTML artifact).
    - **GitLab CI**: Open the job's **Artifacts** browser or exposed report link.
@@ -79,7 +86,7 @@ A migration is not finished until the wrapper exists alongside the original CI. 
 
 ## AppVeyor wrapper template
 
-`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.9.0.1466`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
+`shunt ci-setup` does not generate an AppVeyor target. Save this as `appveyor.yml` and adjust `build.flowbook` and `Build` to your Flowbook. Set `SHUNTER_REPOSITORY` only when using a private runner repository. The wrapper installs runner `0.9.0.1483`, verifies its SHA-256 checksum, preserves Shunt's exit code, and publishes available reports even when the Flow fails.
 
 ```yaml
 version: 1.0.{build}
@@ -88,7 +95,7 @@ build_script:
   - ps: |
       $ErrorActionPreference = 'Stop'
       New-Item -ItemType Directory -Force .shunter | Out-Null
-      $version = '0.9.0.1466'
+      $version = '0.9.0.1483'
       $asset = "shunt-$version-windows-x64.zip"
       $url = "https://github.com/getshunter/shunter/releases/download/v$version/$asset"
       Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile ".shunter/$asset"

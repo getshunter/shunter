@@ -415,7 +415,9 @@
             "run-shell-script",
             "http-request",
             "wait-for-endpoint",
-            "merge-test-reports"
+            "merge-test-reports",
+            "set-environment",
+            "load-environment"
           ],
           "markdownEnumDescriptions": [
             "Add a note to the workflow; this task does not execute work.",
@@ -424,7 +426,7 @@
             "Check whether a path exists and has the requested kind.",
             "Delete a directory tree after checking the target for safety.",
             "Write text to a file, creating parent directories when configured.",
-            "Run a Python script or inline Python code in the worker.",
+            "Run a Python script or inline Python code in the Shunter worker or an external Python process.",
             "Assign a literal, expanded text, or expression to a workflow variable.",
             "Join path components using the selected path rules.",
             "Extract a selected component from a path.",
@@ -476,7 +478,9 @@
             "Run a POSIX shell script file or inline Bash/sh code.",
             "Send an HTTP or HTTPS request and check its status code. Header values and URL queries are omitted from reports.",
             "Poll an HTTP/HTTPS URL or TCP port until ready or the wait timeout expires.",
-            "Merge JUnit XML reports matched by a glob into one deterministic JUnit XML file and optional summary JSON."
+            "Merge JUnit XML reports matched by a glob into one deterministic JUnit XML file and optional summary JSON.",
+            "Set, unset, or update PATH environment variables for subsequent tasks in this Flow and any Flows it calls.",
+            "Import environment variables from an activation command (such as VsDevCmd.bat or a virtualenv script), a .env file, or Visual Studio (MSVC) for subsequent tasks in this Flow and any Flows it calls."
           ]
         },
         "properties": {
@@ -1286,6 +1290,20 @@
               "properties": {
                 "type": "object",
                 "properties": {
+                  "track-resource-usage": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
                   "description": {
                     "type": "string"
                   },
@@ -1433,16 +1451,13 @@
                       "$ref": "#/$defs/artifact-entry"
                     }
                   },
-                  "run-python-script": {
+                  "python-runtime": {
                     "oneOf": [
-                      {
-                        "type": "boolean"
-                      },
                       {
                         "type": "string",
                         "enum": [
-                          "true",
-                          "false"
+                          "Worker",
+                          "External"
                         ]
                       },
                       {
@@ -1450,15 +1465,52 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Select a Python script file instead of inline code.",
-                    "markdownDescription": "Select a Python script file instead of inline code."
+                    "description": "Built-in (Shunter) runs in Shunter's Python runtime with direct access to flow and v. System / Custom Python runs a standalone python process with Parameters, Working directory, and Parallel support.",
+                    "markdownDescription": "Built-in (Shunter) runs in Shunter's Python runtime with direct access to flow and v. System / Custom Python runs a standalone python process with Parameters, Working directory, and Parallel support."
+                  },
+                  "python-executable": {
+                    "type": "string",
+                    "description": "Optional Python executable path (for example a project virtualenv .venv/bin/python). Empty searches PATH.",
+                    "markdownDescription": "Optional Python executable path (for example a project virtualenv .venv/bin/python). Empty searches PATH."
+                  },
+                  "source": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Inline",
+                          "File"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Run inline Python code or a Python script file.",
+                    "markdownDescription": "Run inline Python code or a Python script file."
                   },
                   "path-to-python-script": {
                     "type": "string",
                     "description": "Python script file to execute.",
                     "markdownDescription": "Python script file to execute."
                   },
-                  "run-inline-python-script": {
+                  "inline-python-script": {
+                    "type": "string",
+                    "description": "Python code to execute in the task.",
+                    "markdownDescription": "Python code to execute in the task."
+                  },
+                  "parameters": {
+                    "type": "string",
+                    "description": "Command-line arguments passed to the Python script (received via sys.argv).",
+                    "markdownDescription": "Command-line arguments passed to the Python script (received via sys.argv)."
+                  },
+                  "working-directory": {
+                    "type": "string",
+                    "description": "Working directory for the external Python process. Empty inherits the Flow working directory or run context.",
+                    "markdownDescription": "Working directory for the external Python process. Empty inherits the Flow working directory or run context."
+                  },
+                  "unbuffered-output": {
                     "oneOf": [
                       {
                         "type": "boolean"
@@ -1475,13 +1527,45 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Select inline Python code instead of a script file.",
-                    "markdownDescription": "Select inline Python code instead of a script file."
+                    "description": "Pass -u so stdout and stderr stream live to the run log instead of buffering.",
+                    "markdownDescription": "Pass -u so stdout and stderr stream live to the run log instead of buffering."
                   },
-                  "inline-python-script": {
-                    "type": "string",
-                    "description": "Python code to execute in the task.",
-                    "markdownDescription": "Python code to execute in the task."
+                  "expected-exit-code": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "The exit code that counts as success for the script.",
+                    "markdownDescription": "The exit code that counts as success for the script."
+                  },
+                  "log-output": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Include captured script output in the run log.",
+                    "markdownDescription": "Include captured script output in the run log."
                   }
                 },
                 "required": [],
@@ -1492,21 +1576,21 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-python-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-python-script": {
-                              "const": true
+                            "source": {
+                              "const": "File"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-python-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-python-script": {
-                              "const": "true"
+                            "source": {
+                              "const": "file"
                             }
                           }
                         }
@@ -1523,21 +1607,21 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-inline-python-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-python-script": {
-                              "const": true
+                            "source": {
+                              "const": "Inline"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-inline-python-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-python-script": {
-                              "const": "true"
+                            "source": {
+                              "const": "inline"
                             }
                           }
                         }
@@ -2974,7 +3058,9 @@
                         "type": "string",
                         "enum": [
                           "PowerShell7",
-                          "WindowsPowerShell51"
+                          "WindowsPowerShell51",
+                          "Auto",
+                          "Custom"
                         ]
                       },
                       {
@@ -2982,19 +3068,21 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "PowerShell 7 uses pwsh. Windows PowerShell 5.1 uses powershell.exe and requires Windows. No automatic fallback.",
-                    "markdownDescription": "PowerShell 7 uses pwsh. Windows PowerShell 5.1 uses powershell.exe and requires Windows. No automatic fallback."
+                    "description": "Auto prefers PowerShell 7 (pwsh) and falls back to Windows PowerShell 5.1 (powershell.exe) on Windows. Choose PowerShell 7, Windows PowerShell 5.1, or Custom executable to pin a specific installation.",
+                    "markdownDescription": "Auto prefers PowerShell 7 (pwsh) and falls back to Windows PowerShell 5.1 (powershell.exe) on Windows. Choose PowerShell 7, Windows PowerShell 5.1, or Custom executable to pin a specific installation."
                   },
-                  "run-powershell-script": {
+                  "powershell-executable": {
+                    "type": "string",
+                    "description": "Path to a specific pwsh or powershell.exe executable.",
+                    "markdownDescription": "Path to a specific pwsh or powershell.exe executable."
+                  },
+                  "source": {
                     "oneOf": [
-                      {
-                        "type": "boolean"
-                      },
                       {
                         "type": "string",
                         "enum": [
-                          "true",
-                          "false"
+                          "Inline",
+                          "File"
                         ]
                       },
                       {
@@ -3002,33 +3090,13 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Select a PowerShell script file instead of inline code.",
-                    "markdownDescription": "Select a PowerShell script file instead of inline code."
+                    "description": "Run inline PowerShell code or a PowerShell script file.",
+                    "markdownDescription": "Run inline PowerShell code or a PowerShell script file."
                   },
                   "path-to-powershell-script": {
                     "type": "string",
                     "description": "PowerShell script file to execute.",
                     "markdownDescription": "PowerShell script file to execute."
-                  },
-                  "run-inline-powershell-script": {
-                    "oneOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "string",
-                        "enum": [
-                          "true",
-                          "false"
-                        ]
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^\\$\\{[^}]+\\}$"
-                      }
-                    ],
-                    "description": "Select inline PowerShell code instead of a script file.",
-                    "markdownDescription": "Select inline PowerShell code instead of a script file."
                   },
                   "inline-powershell-script": {
                     "type": "string",
@@ -3044,6 +3112,102 @@
                     "type": "string",
                     "description": "Working directory. Empty inherits the Flow working directory or run context; a relative task value resolves under the Flow working directory.",
                     "markdownDescription": "Working directory. Empty inherits the Flow working directory or run context; a relative task value resolves under the Flow working directory."
+                  },
+                  "execution-policy": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Default",
+                          "Bypass",
+                          "RemoteSigned",
+                          "Unrestricted",
+                          "AllSigned"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Windows PowerShell execution policy (-ExecutionPolicy). Ignored on Linux and macOS.",
+                    "markdownDescription": "Windows PowerShell execution policy (-ExecutionPolicy). Ignored on Linux and macOS."
+                  },
+                  "non-interactive": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Pass -NonInteractive so prompts fail immediately instead of hanging.",
+                    "markdownDescription": "Pass -NonInteractive so prompts fail immediately instead of hanging."
+                  },
+                  "error-action-preference": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Stop",
+                          "Continue",
+                          "SilentlyContinue",
+                          "Default"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Sets $ErrorActionPreference before running the script (and $PSNativeCommandUseErrorActionPreference = $true on PowerShell 7 when Stop is selected).",
+                    "markdownDescription": "Sets $ErrorActionPreference before running the script (and $PSNativeCommandUseErrorActionPreference = $true on PowerShell 7 when Stop is selected)."
+                  },
+                  "expected-exit-code": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "The exit code that counts as success for the script.",
+                    "markdownDescription": "The exit code that counts as success for the script."
+                  },
+                  "log-output": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Include captured script output in the run log.",
+                    "markdownDescription": "Include captured script output in the run log."
                   }
                 },
                 "required": [],
@@ -3054,21 +3218,52 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-powershell-script"
+                            "powershell-version"
                           ],
                           "properties": {
-                            "run-powershell-script": {
-                              "const": true
+                            "powershell-version": {
+                              "const": "Custom"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-powershell-script"
+                            "powershell-version"
                           ],
                           "properties": {
-                            "run-powershell-script": {
-                              "const": "true"
+                            "powershell-version": {
+                              "const": "custom"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "powershell-executable"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "File"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "file"
                             }
                           }
                         }
@@ -3085,21 +3280,21 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-inline-powershell-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-powershell-script": {
-                              "const": true
+                            "source": {
+                              "const": "Inline"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-inline-powershell-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-powershell-script": {
-                              "const": "true"
+                            "source": {
+                              "const": "inline"
                             }
                           }
                         }
@@ -3357,6 +3552,72 @@
                       "Stop",
                       "ContinueAndFail",
                       "ContinueAndIgnore"
+                    ]
+                  },
+                  "environment": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "sensitive": {
+                              "type": "boolean"
+                            },
+                            "inherit": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "oneOf": [
+                            {
+                              "required": [
+                                "value"
+                              ],
+                              "properties": {
+                                "inherit": {
+                                  "enum": [
+                                    false
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "required": [
+                                "inherit"
+                              ],
+                              "properties": {
+                                "inherit": {
+                                  "const": true
+                                }
+                              },
+                              "not": {
+                                "required": [
+                                  "value"
+                                ]
+                              }
+                            }
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
                     ]
                   },
                   "flowbook": {
@@ -8409,6 +8670,31 @@
                     "description": "Optional variable receiving the probed version text or regex capture",
                     "markdownDescription": "Optional variable receiving the probed version text or regex capture"
                   },
+                  "directory-variable": {
+                    "type": "string",
+                    "description": "Optional variable receiving the directory containing the located executable",
+                    "markdownDescription": "Optional variable receiving the directory containing the located executable"
+                  },
+                  "add-to-path": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Prepend the located tool's directory to PATH for subsequent tasks in this Flow and any Flows it calls.",
+                    "markdownDescription": "Prepend the located tool's directory to PATH for subsequent tasks in this Flow and any Flows it calls."
+                  },
                   "fail-if-not-found": {
                     "oneOf": [
                       {
@@ -8620,7 +8906,8 @@
                           "Auto",
                           "Bash",
                           "Sh",
-                          "Zsh"
+                          "Zsh",
+                          "Custom"
                         ]
                       },
                       {
@@ -8628,19 +8915,21 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Shell executable to use. Auto selects bash when available, otherwise sh.",
-                    "markdownDescription": "Shell executable to use. Auto selects bash when available, otherwise sh."
+                    "description": "Shell executable to use. Auto selects bash when available, otherwise sh. Choose Custom executable to pin a specific shell.",
+                    "markdownDescription": "Shell executable to use. Auto selects bash when available, otherwise sh. Choose Custom executable to pin a specific shell."
                   },
-                  "run-shell-script": {
+                  "shell-executable": {
+                    "type": "string",
+                    "description": "Path to a specific shell executable (for example Git Bash or /opt/homebrew/bin/bash).",
+                    "markdownDescription": "Path to a specific shell executable (for example Git Bash or /opt/homebrew/bin/bash)."
+                  },
+                  "source": {
                     "oneOf": [
-                      {
-                        "type": "boolean"
-                      },
                       {
                         "type": "string",
                         "enum": [
-                          "true",
-                          "false"
+                          "Inline",
+                          "File"
                         ]
                       },
                       {
@@ -8648,15 +8937,20 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Select a shell script file instead of inline code.",
-                    "markdownDescription": "Select a shell script file instead of inline code."
+                    "description": "Run inline shell code or a shell script file.",
+                    "markdownDescription": "Run inline shell code or a shell script file."
                   },
                   "path-to-shell-script": {
                     "type": "string",
                     "description": "Shell script file to execute.",
                     "markdownDescription": "Shell script file to execute."
                   },
-                  "run-inline-shell-script": {
+                  "inline-shell-script": {
+                    "type": "string",
+                    "description": "Shell code to execute in the task.",
+                    "markdownDescription": "Shell code to execute in the task."
+                  },
+                  "expand-variables": {
                     "oneOf": [
                       {
                         "type": "boolean"
@@ -8673,13 +8967,8 @@
                         "pattern": "^\\$\\{[^}]+\\}$"
                       }
                     ],
-                    "description": "Select inline shell code instead of a script file.",
-                    "markdownDescription": "Select inline shell code instead of a script file."
-                  },
-                  "inline-shell-script": {
-                    "type": "string",
-                    "description": "Shell code to execute in the task.",
-                    "markdownDescription": "Shell code to execute in the task."
+                    "description": "Expand ${Name}, $env{NAME}, and $settings{key} in inline scripts before execution. Disable when using native POSIX ${...} parameter expansion.",
+                    "markdownDescription": "Expand ${Name}, $env{NAME}, and $settings{key} in inline scripts before execution. Disable when using native POSIX ${...} parameter expansion."
                   },
                   "parameters": {
                     "type": "string",
@@ -8710,6 +8999,46 @@
                     ],
                     "description": "Prepend set -euo pipefail (bash/zsh) or set -eu (sh) for inline scripts.",
                     "markdownDescription": "Prepend set -euo pipefail (bash/zsh) or set -eu (sh) for inline scripts."
+                  },
+                  "trace-commands": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Enable shell command tracing (-x / set -x) so each executed command is printed to the log.",
+                    "markdownDescription": "Enable shell command tracing (-x / set -x) so each executed command is printed to the log."
+                  },
+                  "login-shell": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Invoke the shell as a login shell (-l) to load login profile PATH configuration.",
+                    "markdownDescription": "Invoke the shell as a login shell (-l) to load login profile PATH configuration."
                   },
                   "expected-exit-code": {
                     "oneOf": [
@@ -8757,21 +9086,52 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-shell-script"
+                            "shell"
                           ],
                           "properties": {
-                            "run-shell-script": {
-                              "const": true
+                            "shell": {
+                              "const": "Custom"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-shell-script"
+                            "shell"
                           ],
                           "properties": {
-                            "run-shell-script": {
-                              "const": "true"
+                            "shell": {
+                              "const": "custom"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "shell-executable"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "File"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "file"
                             }
                           }
                         }
@@ -8788,21 +9148,21 @@
                       "anyOf": [
                         {
                           "required": [
-                            "run-inline-shell-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-shell-script": {
-                              "const": true
+                            "source": {
+                              "const": "Inline"
                             }
                           }
                         },
                         {
                           "required": [
-                            "run-inline-shell-script"
+                            "source"
                           ],
                           "properties": {
-                            "run-inline-shell-script": {
-                              "const": "true"
+                            "source": {
+                              "const": "inline"
                             }
                           }
                         }
@@ -9574,6 +9934,417 @@
                   "destination"
                 ],
                 "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "set-environment"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  },
+                  "variables": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    ],
+                    "description": "Environment variables to set for subsequent tasks in this Flow and any Flows it calls. Empty value unsets.",
+                    "markdownDescription": "Environment variables to set for subsequent tasks in this Flow and any Flows it calls. Empty value unsets."
+                  },
+                  "prepend-path": {
+                    "type": "string",
+                    "description": "Directories to prepend to PATH (one per line) for subsequent tasks in this Flow and any Flows it calls.",
+                    "markdownDescription": "Directories to prepend to PATH (one per line) for subsequent tasks in this Flow and any Flows it calls."
+                  },
+                  "append-path": {
+                    "type": "string",
+                    "description": "Directories to append to PATH (one per line) for subsequent tasks in this Flow and any Flows it calls.",
+                    "markdownDescription": "Directories to append to PATH (one per line) for subsequent tasks in this Flow and any Flows it calls."
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "load-environment"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "properties": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "retry-count": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      }
+                    ]
+                  },
+                  "retry-delay-seconds": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      }
+                    ]
+                  },
+                  "retry-backoff": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "timeout-seconds": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      }
+                    ]
+                  },
+                  "enabled": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      }
+                    ]
+                  },
+                  "on-failure": {
+                    "type": "string",
+                    "enum": [
+                      "Stop",
+                      "ContinueAndFail",
+                      "ContinueAndIgnore"
+                    ]
+                  },
+                  "environment": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "sensitive": {
+                              "type": "boolean"
+                            },
+                            "inherit": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "oneOf": [
+                            {
+                              "required": [
+                                "value"
+                              ],
+                              "properties": {
+                                "inherit": {
+                                  "enum": [
+                                    false
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "required": [
+                                "inherit"
+                              ],
+                              "properties": {
+                                "inherit": {
+                                  "const": true
+                                }
+                              },
+                              "not": {
+                                "required": [
+                                  "value"
+                                ]
+                              }
+                            }
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    ]
+                  },
+                  "source": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Command",
+                          "DotEnv",
+                          "VisualStudio"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Load environment variables from an activation command, a .env file, or Visual Studio (MSVC).",
+                    "markdownDescription": "Load environment variables from an activation command, a .env file, or Visual Studio (MSVC)."
+                  },
+                  "command": {
+                    "type": "string",
+                    "description": "Shell command whose environment changes are captured (for example, call VsDevCmd.bat -arch=amd64 or source .venv/bin/activate).",
+                    "markdownDescription": "Shell command whose environment changes are captured (for example, call VsDevCmd.bat -arch=amd64 or source .venv/bin/activate)."
+                  },
+                  "file-path": {
+                    "type": "string",
+                    "description": "Path to a .env file containing KEY=VALUE lines.",
+                    "markdownDescription": "Path to a .env file containing KEY=VALUE lines."
+                  },
+                  "working-directory": {
+                    "type": "string",
+                    "description": "Working directory for the activation command. Empty inherits the Flow working directory.",
+                    "markdownDescription": "Working directory for the activation command. Empty inherits the Flow working directory."
+                  },
+                  "arch": {
+                    "type": "string",
+                    "description": "Visual Studio target architecture passed to VsDevCmd.bat (-arch=): amd64, x86, arm64, or arm.",
+                    "markdownDescription": "Visual Studio target architecture passed to VsDevCmd.bat (-arch=): amd64, x86, arm64, or arm."
+                  },
+                  "host-arch": {
+                    "type": "string",
+                    "description": "Visual Studio host toolchain architecture passed to VsDevCmd.bat (-host_arch=): amd64, x86, or arm64.",
+                    "markdownDescription": "Visual Studio host toolchain architecture passed to VsDevCmd.bat (-host_arch=): amd64, x86, or arm64."
+                  },
+                  "toolset": {
+                    "type": "string",
+                    "description": "Optional MSVC toolset version or prefix glob (for example 14.44.35207 or 14.4*). Empty uses the installation default.",
+                    "markdownDescription": "Optional MSVC toolset version or prefix glob (for example 14.44.35207 or 14.4*). Empty uses the installation default."
+                  },
+                  "vs-version": {
+                    "type": "string",
+                    "description": "Optional vswhere -version range (for example [17.0,18.0) for VS 2022). Empty selects the latest installation.",
+                    "markdownDescription": "Optional vswhere -version range (for example [17.0,18.0) for VS 2022). Empty selects the latest installation."
+                  },
+                  "include-prerelease": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Include Visual Studio prerelease installations when querying vswhere.exe.",
+                    "markdownDescription": "Include Visual Studio prerelease installations when querying vswhere.exe."
+                  },
+                  "only-changed": {
+                    "oneOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "true",
+                          "false"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Import only variables added or modified by the activation command or Visual Studio environment.",
+                    "markdownDescription": "Import only variables added or modified by the activation command or Visual Studio environment."
+                  },
+                  "include-pattern": {
+                    "type": "string",
+                    "description": "Optional ECMAScript regex; only matching variable names are imported.",
+                    "markdownDescription": "Optional ECMAScript regex; only matching variable names are imported."
+                  },
+                  "exclude-pattern": {
+                    "type": "string",
+                    "description": "Optional ECMAScript regex; matching variable names are skipped.",
+                    "markdownDescription": "Optional ECMAScript regex; matching variable names are skipped."
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "Command"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "command"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "command"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "DotEnv"
+                            }
+                          }
+                        },
+                        {
+                          "required": [
+                            "source"
+                          ],
+                          "properties": {
+                            "source": {
+                              "const": "dotenv"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "file-path"
+                      ]
+                    }
+                  }
+                ]
               }
             }
           }

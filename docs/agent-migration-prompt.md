@@ -25,15 +25,37 @@ Migrate this repository's existing CI build and test behavior into Shunter Flowb
    CI files unless explicitly asked):
    - Follow all schema, style, comment-label, spacer, and Flow-organization rules
      in `for-agents.md` (put all task settings under `properties`, set flow-level
-     `working-directory: ${FlowbookDir}`, keep generated task names, and split
-     chained checks from tests with `on-failure: ContinueAndFail`).
+     `working-directory: ${FlowbookDir}`, mark runtime-assigned variables
+     `mutable: true`, use `${CurrentPlatform}`/`${CurrentArchitecture}` instead of
+     `uname -m`, keep generated task names, decompose monolithic shell/PowerShell
+     blocks into granular native Shunter tasks and single-purpose `run-command`
+     steps, reserve inline scripts with `source: Inline` for small targeted
+     operations not natively supported by Shunter, make cleanup/clone steps
+     idempotent, and split chained checks from tests with
+     `on-failure: ContinueAndFail`).
    - Put the local entry Flow first with `id: main`. Use it to call the
      applicable local stages in dependency order. CI jobs can select individual
      stages for their matrix or to transfer artifacts between jobs.
+   - When upstream CI relies on CI-provided environment variables, pre-activated
+     toolchains (such as MSVC `VsDevCmd.bat`), or pre-installed SDK paths, keep
+     the CI Flows faithful to upstream CI and add a `section: Local Development`
+     group with: local wrapper Flow(s) that configure the local environment once
+     (`find-tool` with `add-to-path: true` and `search-paths`, `load-environment`
+     with `source: VisualStudio`/`Command`/`DotEnv`, `set-environment`, or
+     `run-flow` `variables`/`environment` overrides) and call the same CI Flow
+     via `run-flow`, a `check-dev-env` Flow (using native tasks with
+     `on-failure: ContinueAndFail`, loading Visual Studio before checking
+     VS-bundled tools like `cmake`/`ninja`), and idempotent opt-in local
+     dependency setup under `.shunter/deps` (never mutating system directories).
    - Keep provider scheduling, runner setup, caches, services, credentials, and
      publishing in the wrapper; mirror the source workflow's runners, matrix,
-     action versions, and triggers.
-   - Use `$settings{tools.<name>:-<upstream-default>}` for machine-specific tools.
+     action versions, and triggers. For GitHub Actions matrices, grant
+     `contents: read`, `actions: read`, and `checks: write`, set unique per-cell
+     `artifact-name` and `test-report-name`, and add `id: shunter` plus a
+     `Shunter HTML report` step using a YAML block scalar (`run: |`).
+   - Use `$settings{tools.<name>:-<upstream-default>}` for machine-specific tools
+     and `$env{NAME:-default}` for CI-injected environment variables that need a
+     fallback.
    - Write local HTML reports to `.shunter/report.html` and direct JUnit output
      under `.shunter/`; attach JUnit only to test tasks that actually emit it.
 
