@@ -478,7 +478,7 @@
             "Run a POSIX shell script file or inline Bash/sh code.",
             "Send an HTTP or HTTPS request and check its status code. Header values and URL queries are omitted from reports.",
             "Poll an HTTP/HTTPS URL or TCP port until ready or the wait timeout expires.",
-            "Merge JUnit XML reports matched by a glob into one deterministic JUnit XML file and optional summary JSON.",
+            "Merge JUnit XML, TRX, or NUnit XML test reports matched by a glob into one deterministic JUnit XML file and optional summary JSON.",
             "Set, unset, or update PATH environment variables for subsequent tasks in this Flow and any Flows it calls.",
             "Import environment variables from an activation command (such as VsDevCmd.bat or a virtualenv script), a .env file, or Visual Studio (MSVC) for subsequent tasks in this Flow and any Flows it calls."
           ]
@@ -2476,8 +2476,8 @@
                   },
                   "from-path": {
                     "type": "string",
-                    "description": "Source Path",
-                    "markdownDescription": "Source Path"
+                    "description": "Source path or glob pattern (multiple patterns may be separated by newlines).",
+                    "markdownDescription": "Source path or glob pattern (multiple patterns may be separated by newlines)."
                   },
                   "to-path": {
                     "type": "string",
@@ -9845,8 +9845,27 @@
                   },
                   "pattern": {
                     "type": "string",
-                    "description": "Glob pattern matching JUnit XML report files",
-                    "markdownDescription": "Glob pattern matching JUnit XML report files"
+                    "description": "Glob pattern matching JUnit XML, TRX, or NUnit XML report files",
+                    "markdownDescription": "Glob pattern matching JUnit XML, TRX, or NUnit XML report files"
+                  },
+                  "format": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "Auto",
+                          "JUnit",
+                          "Trx",
+                          "NUnit"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{[^}]+\\}$"
+                      }
+                    ],
+                    "description": "Input test report format. Auto detects JUnit XML, TRX, or NUnit XML from the XML root element.",
+                    "markdownDescription": "Input test report format. Auto detects JUnit XML, TRX, or NUnit XML from the XML root element."
                   },
                   "exclude": {
                     "type": "string",

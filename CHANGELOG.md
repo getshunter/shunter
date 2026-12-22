@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0.1491 (2026-12-22)
+### Tasks and runner
+
+- Added support for Windows long paths (>260 characters) in glob expansion and embedded a `longPathAware` Windows manifest in `shunter` and `shunt`.
+- Expanded **`Copy Files`** to accept multiple newline-separated source paths and glob patterns.
+- Expanded **`Merge Test Reports`** to accept Visual Studio TRX and NUnit XML reports alongside JUnit XML, with a new **`Format`** (`Auto`, `JUnit`, `Trx`, `NUnit`) option that auto-detects the format from the XML root element by default.
+- Allowed **`Comment`** tasks as children of **`Parallel`** containers.
+- Validated enum common properties in Flowbook source validation and listed allowed values in load error messages.
+
 ## 0.9.0.1483 (2026-12-21)
 ### Desktop app
 

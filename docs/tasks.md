@@ -63,7 +63,7 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `run-shell-script` | Run a POSIX shell script file or inline Bash/sh code. | `shell`, `shell-executable`, `source`, `path-to-shell-script`, `inline-shell-script`, `expand-variables`, `parameters`, `working-directory`, `fail-on-error`, `trace-commands`, `login-shell`, `expected-exit-code`, `log-output` |
 | `http-request` | Send an HTTP or HTTPS request and check its status code. Header values and URL queries are omitted from reports. | `method`, `url`, `headers`, `body`, `body-file`, `expected-status-codes`, `output-variable`, `status-code-variable`, `response-file` |
 | `wait-for-endpoint` | Poll an HTTP/HTTPS URL or TCP port until ready or the wait timeout expires. | `mode`, `url`, `expected-status-codes`, `headers`, `host`, `port`, `wait-timeout-seconds`, `poll-interval-milliseconds`, `request-timeout-seconds` |
-| `merge-test-reports` | Merge JUnit XML reports matched by a glob into one deterministic JUnit XML file and optional summary JSON. | `pattern`, `exclude`, `base-directory`, `destination`, `overwrite`, `fail-if-no-match`, `fail-on-test-failure`, `output-variable` |
+| `merge-test-reports` | Merge JUnit XML, TRX, or NUnit XML test reports matched by a glob into one deterministic JUnit XML file and optional summary JSON. | `pattern`, `format`, `exclude`, `base-directory`, `destination`, `overwrite`, `fail-if-no-match`, `fail-on-test-failure`, `output-variable` |
 | `set-environment` | Set, unset, or update PATH environment variables for subsequent tasks in this Flow and any Flows it calls. | `variables`, `prepend-path`, `append-path` |
 | `load-environment` | Import environment variables from an activation command (such as VsDevCmd.bat or a virtualenv script), a .env file, or Visual Studio (MSVC) for subsequent tasks in this Flow and any Flows it calls. | `source`, `command`, `file-path`, `working-directory`, `arch`, `host-arch`, `toolset`, `vs-version`, `include-prerelease`, `only-changed`, `include-pattern`, `exclude-pattern` |
 
@@ -97,6 +97,7 @@ Task types are declared by the generated [Flowbook schema](../schema/flowbook.sc
 | `PowershellErrorAction` | `run-powershell.error-action-preference` | `Stop`, `Continue`, `SilentlyContinue`, `Default` |
 | `ScriptSource` | `run-python.source`, `run-powershell.source`, `run-shell-script.source` | `Inline`, `File` |
 | `PythonRuntime` | `run-python.python-runtime` | `Worker`, `External` |
+| `TestReportFormat` | `merge-test-reports.format` | `Auto`, `JUnit`, `Trx`, `NUnit` |
 <!-- tasks-table:end -->
 
 ## Multiline commands and variable escapes

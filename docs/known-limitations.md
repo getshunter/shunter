@@ -12,7 +12,7 @@
 - **Pre-1.0 format:** The Flowbook format may change between 0.x releases. Check the release notes before upgrading a project.
 - **Workflow permissions:** Shunter does not sandbox commands or scripts. A Flowbook runs with the current user's or CI agent's normal file, process, and network permissions.
 - **No CI attach or relay:** Runner pause flags work headlessly in CI, but the job only prints a pause notice and waits until timeout or cancellation. Workaround: use CI logs and artifacts; desktop attach is planned for later.
-- **Parallel limits:** `max-parallel` accepts `0` through `64` (`0` uses the available CPU count). Children must be leaf tasks marked safe for `parallel`: no Python, structural/control-flow children, nested `parallel`, output variables, or artifact declarations. Breakpoints inside `parallel` are ignored; pause at the `parallel` header or run a child directly to debug it.
+- **Parallel limits:** `max-parallel` accepts `0` through `64` (`0` uses the available CPU count). Children must be leaf tasks marked safe for `parallel` (plus presentational `comment` tasks): no built-in Python worker, structural/control-flow children, nested `parallel`, output variables, or artifact declarations. Breakpoints inside `parallel` are ignored; pause at the `parallel` header or run a child directly to debug it.
 
 ## CI providers
 
