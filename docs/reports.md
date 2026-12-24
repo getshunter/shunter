@@ -2,7 +2,7 @@
 
 Every Shunter run — local or in CI — produces a single, self-contained HTML report with no server, account, or SaaS dashboard required. Open it straight from a GitHub Actions job summary, attach it to a bug report, or inspect it offline in any browser.
 
-**[Open the live interactive example report](https://getshunter.github.io/examples/build-report.html)** to explore a real failed build with its task tree, console output, timing chart, variables, and host context.
+**[Open the live TinyXML2 C++/CMake report](https://getshunter.github.io/examples/tinyxml2-report.html)** (27 tasks across 7 nested Flows, JUnit test results, artifacts, and failures) or the shorter **[Build Widget example](https://getshunter.github.io/examples/build-report.html)** to explore a real failed build with its task tree, console output, timing chart, variables, and host context.
 
 ## Why a self-contained HTML report
 

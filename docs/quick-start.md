@@ -29,8 +29,6 @@ Choose **Step Over** (F10), then **Step Into** (F11) to enter the loop and neste
 
 **Expected result:** the sample completes, and output files are written under `Documents/Shunter Samples/output`.
 
-<!-- SCREENSHOT: debugger.flowbook paused at a breakpoint with Variables, Environment, and Output visible -->
-
 ## Optional: run the copied sample with shunt
 
 This headless path is for CI use. On Windows, `shunt.exe` is not added to PATH by default, so run it by its full path:

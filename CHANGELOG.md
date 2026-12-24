@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0.1510 (2026-12-24)
+### Desktop app
+
+- Styled the external-change reload banner with high-contrast light/dark warning styling and added an opt-in setting in **Settings → General → Window** to automatically reload unchanged Flowbooks modified on disk while still prompting for unsaved changes, deletions, or load errors.
+- Replaced the single-line Description field in the **Edit Variable** dialog with a multiline word-wrapped editor.
+
+### Reports
+
+- Folded unchanged nested Flow scopes in the HTML run report **Variables** tab to reduce repetition.
+
 ## 0.9.0.1491 (2026-12-22)
 ### Tasks and runner
 

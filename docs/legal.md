@@ -21,7 +21,7 @@ Contact: [support@bitshifter.com.au](mailto:support@bitshifter.com.au) · [bitsh
 
 ```text
 SHUNTER RUNNER AND ACTION LICENCE
-Version 1.0, effective [EFFECTIVE_DATE]
+Version 1.0, effective 2026-12-22
 
 Copyright (c) 2026 Bitshifter (ABN 72 394 874 231). All rights reserved.
 
@@ -124,7 +124,7 @@ Contact: support@bitshifter.com.au
 
 ```text
 SHUNTER DESKTOP END USER LICENCE AGREEMENT
-Version 1.0, effective [EFFECTIVE_DATE]
+Version 1.0, effective 2026-12-22
 
 Copyright (c) 2026 Bitshifter (ABN 72 394 874 231). All rights reserved.
 
@@ -162,7 +162,7 @@ Licence.
    Any other use, including use for or on behalf of a business, government
    body or other organisation after the evaluation period ("Commercial Use"),
    requires a commercial licence, a pilot agreement or a support agreement
-   with us. Terms and prices: [COMMERCIAL_TERMS_URL] or support@bitshifter.com.au. If
+   with us. Terms and prices: https://getshunter.github.io/docs/legal/ or support@bitshifter.com.au. If
    you have a signed or accepted commercial agreement with us, it applies
    together with this agreement and prevails to the extent of any conflict.
 

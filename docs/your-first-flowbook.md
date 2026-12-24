@@ -120,5 +120,3 @@ Use another `run-command` for packaging, or use a core task such as **Publish Ar
 The [Node starter sample](../samples/node-starter/build.flowbook) uses `npm install`, `npm test`, and `npm pack` with no third-party dependencies. It demonstrates a script project without relying on a Shunter-specific package manager task. For Python, the same `run-command` task can invoke your project's environment, for example `python -m pytest`.
 
 The existing [control-flow sample](../samples/control-flow.flowbook) shows an `if` branch, task groups, Flow calls, and error handling. Use it when your build needs conditional steps. See [Running in CI](ci.md) to run the same Flowbook in a provider job.
-
-<!-- SCREENSHOT: a Flowbook with configure, build, and test tasks in the editor -->
