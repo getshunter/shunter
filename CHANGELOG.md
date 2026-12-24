@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0.1520 (2026-12-25)
+### Reports
+
+- Deduplicated unchanged nested Flow scopes against their preceding scope in the same Flowbook and defaulted modified nested scopes in the HTML run report **Variables** tab to show only changed variables, with a toggle to view all inherited variables.
+
 ## 0.9.0.1510 (2026-12-24)
 ### Desktop app
 

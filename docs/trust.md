@@ -17,6 +17,7 @@ This page describes the current release, not planned services.
 - **Desktop app & `shunt` runner:** No registration, license check, update polling, crash reporting, or remote-debugging relay. There is no hosted Shunter service. The runner archive bundles a relocatable Python runtime whose worker accesses the network only when a Flowbook task or script requests it.
 - **Flowbook tasks:** `download-file`, `run-command`, `run-powershell`, and `run-python` execute with the current user's or CI agent's normal permissions and network access.
 - **GitHub Action:** Downloads the exact-version runner archive and `.sha256` checksum from the configured GitHub release, verifies the checksum and executable version, and caches the extracted runner via `actions/cache@v4`. After the run, it uploads HTML reports and declared artifacts via `actions/upload-artifact@v7` (14-day retention), writes the Markdown job summary, and — when JUnit files are produced on non-fork runs — publishes test checks via `dorny/test-reporter` pinned to commit `a43b3a5f7366b97d083190328d2c652e1a8b6aa2`. GitHub controls workflow logs, cache retention, and access policy.
+- **Website (`getshunter.github.io`):** Uses cookieless, privacy-friendly page-view counts via [GoatCounter](https://www.goatcounter.com/) with no personal tracking or cookies. This applies only to the documentation website; the desktop app, `shunt` runner, and generated HTML reports contain zero telemetry.
 
 ## Where data goes
 
